@@ -1,6 +1,6 @@
 {
-  "version": "1.3.3",
-  "notes": "新增检查版本更新按钮；修复更新检查未调用问题",
+  "version": "1.3.4",
+  "notes": "修复原生端更新检查：CapacitorHttp 插件调用方式",
   "apkUrl": "./法答网精选答问.apk",
   "updatedAt": "2026-12-18"
 }

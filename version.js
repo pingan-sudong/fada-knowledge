@@ -8,7 +8,7 @@
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.3.3';
+  var APP_VERSION = '1.3.4';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
@@ -20,16 +20,27 @@
     return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   }
   function httpGet(url) {
+    // Capacitor 各版本对 CapacitorHttp 暴露方式不同：逐一严格探测，
+    // 只有当对象的 get 确实是函数时才认定为插件对象（切勿把 get 函数本身当作插件调用）。
+    function pick(o) { return o && typeof o.get === 'function' ? o : null; }
+    function fetchText(u) {
+      return fetch(u, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      });
+    }
+    var H = null;
     var C = window.Capacitor;
-    var H = (C && C.Plugins && ((C.Plugins.Http && C.Plugins.Http.get) || (C.Plugins.CapacitorHttp && C.Plugins.CapacitorHttp.get))) ||
-            (window.CapacitorHttp && window.CapacitorHttp.get ? window.CapacitorHttp : null);
-    if (H) return H.get({ url: url, headers: {}, timeout: 15000 }).then(function (r) {
-      return typeof r.data === 'string' ? r.data : JSON.stringify(r.data || {});
-    });
-    return fetch(url, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.text();
-    });
+    if (C && C.Plugins) H = pick(C.Plugins.CapacitorHttp) || pick(C.Plugins.Http);
+    if (!H) H = pick(window.CapacitorHttp);
+    if (H) {
+      try {
+        return Promise.resolve(H.get({ url: url, headers: {}, timeout: 15000 })).then(function (r) {
+          return typeof r.data === 'string' ? r.data : JSON.stringify(r.data || {});
+        }).catch(function () { return fetchText(url); });
+      } catch (e) {}
+    }
+    return fetchText(url);
   }
   function cmp(a, b) {
     var pa = String(a || '').split('.').map(Number), pb = String(b || '').split('.').map(Number);
