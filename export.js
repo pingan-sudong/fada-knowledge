@@ -282,10 +282,37 @@
     return added;
   }
 
+  // 动态补载 PDF 依赖：加载器竞态或 CDN 偶发失败时兜底，避免"PDF 组件未加载"
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = resolve; s.onerror = function () { reject(new Error('加载失败: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  async function ensurePdfLibs() {
+    var tries = [
+      ['./vendor/html2canvas.min.js', './vendor/jspdf.umd.min.js'],
+      ['vendor/html2canvas.min.js', 'vendor/jspdf.umd.min.js']
+    ];
+    for (var pass = 0; pass < tries.length; pass++) {
+      if (typeof html2canvas !== 'function') { try { await loadScript(tries[pass][0]); } catch (e) {} }
+      var C = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      if (!C) { try { await loadScript(tries[pass][1]); } catch (e) {} }
+      if (typeof html2canvas === 'function' && ((window.jspdf && window.jspdf.jsPDF) || window.jsPDF)) return true;
+    }
+    return false;
+  }
+
   async function doPDF(scope) {
     var r = resolveScope(scope);
     if (!r) { setStatus('该范围暂无数据'); return Promise.reject(new Error('no data')); }
-    if (typeof html2canvas !== 'function') throw new Error('PDF 组件未加载');
+    if (typeof html2canvas !== 'function' || !((window.jspdf && window.jspdf.jsPDF) || window.jsPDF)) {
+      setStatus('正在加载 PDF 组件…');
+      var ok = await ensurePdfLibs();
+      if (!ok) throw new Error('PDF 组件未加载，请检查网络后重试');
+    }
     var jsPDFCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!jsPDFCtor) throw new Error('PDF 组件未加载');
 

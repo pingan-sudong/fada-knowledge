@@ -440,6 +440,34 @@ body{
 }
 .tabbar .badge.show{display:flex;}
 
+/* ---------- 夸克式多选悬浮操作栏 ---------- */
+.multi-bar{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(140%);
+  bottom:calc(5.7rem + env(safe-area-inset-bottom));
+  z-index:60;width:min(35rem,calc(100% - 1.75rem));
+  background:rgba(255,255,255,.98);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:1.05rem;box-shadow:0 10px 34px rgba(28,34,38,.22);
+  display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;
+  opacity:0;pointer-events:none;transition:transform .34s var(--spring),opacity .22s ease;
+}
+.multi-bar.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto;}
+.mb-count{flex:1;min-width:0;font-size:.82rem;color:var(--ink);font-weight:700;padding-left:.35rem;}
+.mb-count b{color:var(--zhu);font-size:1rem;}
+.mb-btn{
+  border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:.7rem;
+  padding:.5rem .6rem;font-size:.76rem;font-weight:700;cursor:pointer;font-family:var(--font);
+  display:flex;flex-direction:column;align-items:center;gap:.12rem;min-width:2.9rem;min-height:2.85rem;
+  justify-content:center;transition:.2s var(--ease);
+}
+.mb-btn:active{transform:scale(.93);}
+.mb-btn .mi{font-size:1.05rem;line-height:1;}
+.mb-btn.on{color:var(--zhu);border-color:var(--zhu);}
+.mb-dl{background:var(--zhu);color:#fff;border-color:var(--zhu);}
+@media(max-width:47.99rem){
+  .multi-bar{bottom:calc(5.3rem + env(safe-area-inset-bottom));gap:.35rem;padding:.5rem .55rem;}
+  .mb-btn{min-width:2.6rem;padding:.45rem .4rem;}
+}
+
 /* ---------- toast / 弹窗覆盖 ---------- */
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,.9rem) scale(.95);}to{opacity:1;transform:translate(-50%,0) scale(1);}}
 @keyframes toastOut{from{opacity:1;transform:translate(-50%,0);}to{opacity:0;transform:translate(-50%,.5rem);}}
@@ -1048,6 +1076,15 @@ html[data-theme="night"] .qcard{box-shadow:none;}
     <span class="ti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg></span>设置</button>
 </nav>
 
+<!-- 夸克式多选悬浮操作栏：勾选条目后浮出，可继续勾选，一键打包下载 -->
+<div class="multi-bar" id="multiBar" role="toolbar" aria-label="多选操作">
+  <div class="mb-count">已选 <b id="mbCount">0</b> 条</div>
+  <button class="mb-btn" id="mbSelectAll" title="全选当前结果"><span class="mi">☑</span>全选</button>
+  <button class="mb-btn mb-dl" id="mbPdf" title="打包下载 PDF"><span class="mi">⬇</span>PDF</button>
+  <button class="mb-btn mb-dl" id="mbMd" title="打包下载 MD"><span class="mi">⬇</span>MD</button>
+  <button class="mb-btn" id="mbClear" title="取消全部勾选"><span class="mi">✕</span>取消</button>
+</div>
+
 <script>
 /* 引导加载：兼容在线 sharecode 鉴权与 APK/本地 file: 直读 */
 (function(){
@@ -1181,7 +1218,8 @@ html[data-theme="night"] .qcard{box-shadow:none;}
   function paint(name){
     const f=feeds[name], box=$('#feed-'+name), more=$('#more-'+name);
     const slice=f.list.slice(0,f.shown);
-    const pick=(name==='search' && !!f.kw); // 检索结果带勾选框，勾选状态与下载工作区共享
+    // 检索/分类浏览/收藏结果均自带勾选框；勾选状态全局共享（夸克式多选）
+    const pick=(name==='search'||name==='browse'||name==='fav');
     if(!f.list.length){
       let html='<div class="empty"><div class="ico">🔍</div><p>没有匹配的问答</p><div class="sub">换个关键词，或回到浏览页看看</div>';
       if(name==='fav') html='<div class="empty"><div class="ico">☆</div><p>还没有收藏的问答</p><div class="sub">点开任意卡片右上角的星标即可收藏</div><button class="act" data-goto="browse">去浏览</button></div>';
@@ -1233,6 +1271,7 @@ html[data-theme="night"] .qcard{box-shadow:none;}
     if(v==='fav'){ refreshStats(); mount('fav',favList(),''); }
     if(v==='upd'){ fillDlCtrls(); dlRender(); renderUpdDir(); }
     if(v==='set'){ renderSet(); }
+    updateDlSelUI(); // 切页后刷新多选栏的全选态/显隐
     window.scrollTo({top:0,behavior:'smooth'});
   }
   function showResults(){
@@ -1371,6 +1410,28 @@ html[data-theme="night"] .qcard{box-shadow:none;}
       if(b) b.click();
       setTimeout(()=>{ if(hint) hint.textContent=''; renderSyncTime(); },5000);
       return;
+    }
+    // 夸克式多选栏：全选 / 下载 / 取消
+    if(e.target.closest('#mbSelectAll')){
+      let cur=[];
+      if(state.view==='home'&&state.kw) cur=(feeds.search&&feeds.search.list)||[];
+      else if(state.view==='cate') cur=(feeds.browse&&feeds.browse.list)||[];
+      else if(state.view==='fav') cur=(feeds.fav&&feeds.fav.list)||[];
+      else if(state.view==='upd') cur=dlState.list||[];
+      const allPicked=cur.length>0 && cur.every(d=>dlState.picked.has(d.id));
+      cur.forEach(d=>{ if(allPicked) dlState.picked.delete(d.id); else dlState.picked.add(d.id); });
+      // 同步已渲染卡片的勾选框
+      $$('.qcard [data-pick]').forEach(cb=>{ cb.checked=dlState.picked.has(cb.dataset.pick); });
+      updateDlSelUI(); return;
+    }
+    if(e.target.closest('#mbPdf')||e.target.closest('#mbMd')){
+      if(!dlState.picked.size) return;
+      downloadDl(e.target.closest('#mbMd')?'md':'pdf'); return;
+    }
+    if(e.target.closest('#mbClear')){
+      dlState.picked.clear();
+      $$('.qcard [data-pick]').forEach(cb=>cb.checked=false);
+      updateDlSelUI(); return;
     }
     // 设置页：缓存管理
     if(e.target.closest('#clearHistBtn')){ lsSet(LS_HIST,[]); renderDiscover(); refreshStats(); toast('搜索历史已清空'); return; }
@@ -1543,6 +1604,23 @@ html[data-theme="night"] .qcard{box-shadow:none;}
     const fh=$('#dlFinalHint'); if(fh) fh.textContent=n?('将打包 '+n+' 条问答'):'勾选后可打包下载';
     const bp=$('#dlGoPdf'), bm=$('#dlGoMd');
     if(bp) bp.disabled=n===0; if(bm) bm.disabled=n===0;
+    // 夸克式多选栏：有勾选即浮出，显示当前页全选态
+    const mb=$('#multiBar'); if(mb) mb.classList.toggle('show',n>0);
+    const mc=$('#mbCount'); if(mc) mc.textContent=n;
+    const msa=$('#mbSelectAll');
+    if(msa){
+      // 当前视图的结果集合
+      let cur=[];
+      if(state.view==='home'&&state.kw) cur=(feeds.search&&feeds.search.list)||[];
+      else if(state.view==='cate') cur=(feeds.browse&&feeds.browse.list)||[];
+      else if(state.view==='fav') cur=(feeds.fav&&feeds.fav.list)||[];
+      else if(state.view==='upd') cur=dlState.list||[];
+      const allPicked=cur.length>0 && cur.every(d=>dlState.picked.has(d.id));
+      const some=cur.some(d=>dlState.picked.has(d.id));
+      msa.classList.toggle('on',allPicked);
+      msa.firstChild.textContent=allPicked?'☑':'☐';
+      msa.title=allPicked?'取消全选':'全选当前结果('+cur.length+'条)';
+    }
   }
   function toggleDlPick(id,on){ if(on) dlState.picked.add(id); else dlState.picked.delete(id); updateDlSelUI(); }
   function selectAllDl(on){
