@@ -73,29 +73,45 @@
     var apkUrl = absApkUrl(info.apkUrl || '', base);
     var bar = document.createElement('div');
     bar.id = 'verBanner';
-    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:linear-gradient(135deg,#1b3a5c,#24496f);color:#fff;padding:14px 18px;box-shadow:0 -3px 16px rgba(0,0,0,.25);display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;font-family:inherit;';
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:linear-gradient(135deg,#1b3a5c,#24496f);color:#fff;padding:14px 18px;box-shadow:0 -3px 16px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;gap:8px;font-family:inherit;';
     var notes = (info.notes || '').replace(/\n/g, '；');
     bar.innerHTML =
-      '<div style="max-width:720px;flex:1;min-width:240px;">' +
-        '<div style="font-size:14px;font-weight:700;">发现新版本 v' + esc(info.version) + '（当前 v' + APP_VERSION + '）</div>' +
-        '<div style="font-size:12px;color:#c7d6e8;margin-top:3px;">' + esc(notes) + '</div>' +
+      '<div style="width:100%;max-width:720px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;">' +
+        '<div style="flex:1;min-width:240px;">' +
+          '<div style="font-size:14px;font-weight:700;">发现新版本 v' + esc(info.version) + '（当前 v' + APP_VERSION + '）</div>' +
+          '<div style="font-size:12px;color:#c7d6e8;margin-top:3px;">' + esc(notes) + '</div>' +
+        '</div>' +
+        (apkUrl ? '<a id="verDownload" href="' + esc(apkUrl).replace(/"/g, '&quot;') + '" download style="background:#c9a227;color:#1b3a5c;font-weight:700;font-size:14px;text-decoration:none;padding:10px 20px;border-radius:7px;white-space:nowrap;cursor:pointer;">下载安装新版</a>' : '') +
+        '<button id="verClose" style="background:transparent;border:1px solid #6a86a6;color:#c7d6e8;font-size:13px;padding:9px 14px;border-radius:7px;cursor:pointer;">稍后</button>' +
       '</div>' +
-      (apkUrl ? '<a id="verDownload" href="' + esc(apkUrl).replace(/"/g, '&quot;') + '" download style="background:#c9a227;color:#1b3a5c;font-weight:700;font-size:14px;text-decoration:none;padding:10px 20px;border-radius:7px;white-space:nowrap;cursor:pointer;">下载安装新版</a>' : '') +
-      '<button id="verClose" style="background:transparent;border:1px solid #6a86a6;color:#c7d6e8;font-size:13px;padding:9px 14px;border-radius:7px;cursor:pointer;">稍后</button>';
+      '<div id="verDiag" style="font-size:11px;color:#9fc0e0;width:100%;max-width:720px;text-align:center;">build12 · 点「下载安装新版」可查看状态</div>';
     document.body.appendChild(bar);
     document.getElementById('verClose').onclick = function () { bar.style.display = 'none'; };
     var dlink = document.getElementById('verDownload');
+    var diag = document.getElementById('verDiag');
+    function say(t) { if (diag) diag.textContent = t; }
     if (dlink && apkUrl) {
       dlink.addEventListener('click', function (e) {
-        // 安卓 WebView 不支持 <a download>；Capacitor 6 也无 window.open(_system) 桥接。
-        // 原生环境改为页面导航到外部 APK 地址，触发 WebView 的 shouldOverrideUrlLoading
-        // → launchIntent → Intent.ACTION_VIEW，调起系统浏览器下载。
-        if (isNative()) {
-          e.preventDefault();
-          try { location.href = encodeURI(apkUrl); }
-          catch (err) { window.open(apkUrl, '_blank'); }
+        var C = window.Capacitor;
+        var native = !!(C && C.isNativePlatform && C.isNativePlatform());
+        if (!native) { say('网页环境：开始下载…'); return; }  // 网页端保留 <a download> 默认行为
+        e.preventDefault();  // 安卓 WebView 不支持 <a download>
+        var B = C.Plugins && C.Plugins.Browser;
+        say('正在打开浏览器…' + (B && typeof B.open === 'function' ? '(Browser插件就绪)' : '(Browser插件缺失)'));
+        if (B && typeof B.open === 'function') {
+          try {
+            Promise.resolve(B.open({ url: apkUrl })).then(function () {
+              say('已调起浏览器，请在浏览器中完成下载');
+            }).catch(function (err) {
+              say('插件失败：' + ((err && err.message) || '未知') + ' → 尝试直接跳转');
+              try { location.href = encodeURI(apkUrl); } catch (e2) {}
+            });
+            return;
+          } catch (e3) {}
         }
-        // 网页环境保留默认 download 行为
+        say('尝试直接跳转系统浏览器…');
+        try { location.href = encodeURI(apkUrl); }
+        catch (e4) { say('跳转失败：' + ((e4 && e4.message) || '未知')); }
       });
     }
   }
