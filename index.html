@@ -468,13 +468,15 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
       chkBtn.disabled = true;
       chkTip.textContent = '检查中…';
       try {
-        const r = await window.FADAVersion.check(true);   // 静默，不让自动横幅干扰
+        const r = await window.FADAVersion.check(true);   // 静默：只取结果，不重复自动弹窗
         if (!r || !r.ok) { chkTip.textContent = '检查失败，请稍后重试'; }
         else if (r.newer) {
-          chkTip.textContent = '发现新版本 v' + r.version + '，请下载安装';
-          // 弹出带"下载安装新版"按钮的横幅，提供真正的下载跳转
+          chkTip.textContent = '发现新版本 v' + r.version;
+          // 弹出更新弹窗：显示版本说明，点「立即更新」后显示下载进度
           try {
-            if (window.FADAVersion && typeof window.FADAVersion.showBanner === 'function' && r.info)
+            if (window.FADAVersion && typeof window.FADAVersion.showUpdateDialog === 'function' && r.info)
+              window.FADAVersion.showUpdateDialog(r.info, r.base);
+            else if (window.FADAVersion && typeof window.FADAVersion.showBanner === 'function' && r.info)
               window.FADAVersion.showBanner(r.info, r.base);
           } catch (e) {}
         }

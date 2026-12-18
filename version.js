@@ -68,74 +68,92 @@
     return b + '/' + apkUrl.replace(/^\.\//, '') + (q ? '?' + q : '');
   }
 
-  function showBanner(info, base) {
-    if (document.getElementById('verBanner')) return;
-    var apkUrl = absApkUrl(info.apkUrl || '', base);
-    var bar = document.createElement('div');
-    bar.id = 'verBanner';
-    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:linear-gradient(135deg,#1b3a5c,#24496f);color:#fff;padding:14px 18px;box-shadow:0 -3px 16px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;gap:8px;font-family:inherit;';
-    var notes = (info.notes || '').replace(/\n/g, '；');
-    bar.innerHTML =
-      '<div style="width:100%;max-width:720px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;">' +
-        '<div style="flex:1;min-width:240px;">' +
-          '<div style="font-size:14px;font-weight:700;">发现新版本 v' + esc(info.version) + '（当前 v' + APP_VERSION + '）</div>' +
-          '<div style="font-size:12px;color:#c7d6e8;margin-top:3px;">' + esc(notes) + '</div>' +
-        '</div>' +
-        (apkUrl ? '<a id="verDownload" href="' + esc(apkUrl).replace(/"/g, '&quot;') + '" download style="background:#c9a227;color:#1b3a5c;font-weight:700;font-size:14px;text-decoration:none;padding:10px 20px;border-radius:7px;white-space:nowrap;cursor:pointer;">下载安装新版</a>' : '') +
-        '<button id="verClose" style="background:transparent;border:1px solid #6a86a6;color:#c7d6e8;font-size:13px;padding:9px 14px;border-radius:7px;cursor:pointer;">稍后</button>' +
-      '</div>' +
-      '<div id="verDiag" style="font-size:11px;color:#9fc0e0;width:100%;max-width:720px;text-align:center;">v15 · 点「下载安装新版」可查看状态</div>';
-    document.body.appendChild(bar);
-    document.getElementById('verClose').onclick = function () { bar.style.display = 'none'; };
-    var dlink = document.getElementById('verDownload');
-    var diag = document.getElementById('verDiag');
-    function say(t) { if (diag) diag.textContent = t; }
-    if (dlink && apkUrl) {
-      dlink.addEventListener('click', function (e) {
-        var C = window.Capacitor;
-        var native = !!(C && C.isNativePlatform && C.isNativePlatform());
-        if (!native) { say('网页环境：开始下载…'); return; }  // 网页端保留 <a download> 默认行为
-        e.preventDefault();  // 安卓 WebView 不支持 <a download>
+  // 原生下载器会把进度回传到 window.__apkProgress(pct, status)，这里更新弹窗进度条
+  var _progressSink = null;
+  window.__apkProgress = function (pct, status) {
+    if (_progressSink) _progressSink(Number(pct) || 0, status || '');
+  };
 
-        // 按 Android 官方指引：用系统 DownloadManager 在后台下载 APK 到"下载"目录，
-        // 完成后自动弹出系统安装界面（不依赖浏览器 / Custom Tabs）。
-        // 每步状态写入横幅诊断行，真机测试可直接看到卡在哪一步。
-        function step1() {
-          say('① 正在用系统下载器下载安装包…');
-          if (typeof C.nativePromise === 'function') {
-            return C.nativePromise('ApkUpdater', 'download', { url: apkUrl });
-          }
-          return Promise.reject(new Error('无 nativePromise'));
-        }
-        function step2() {
-          say('② 下载器不可用，改用系统浏览器打开链接…');
-          if (typeof C.nativePromise === 'function') {
-            return C.nativePromise('UrlOpener', 'open', { url: apkUrl });
-          }
-          return Promise.reject(new Error('无原生桥'));
-        }
-        function step3() {
-          say('③ 直接跳转本页…');
-          try { location.href = encodeURI(apkUrl); } catch (e2) {}
-        }
-        try {
-          Promise.resolve(step1()).then(function () {
-            say('✅ 已开始下载，完成后会自动弹出安装界面；也可在通知栏/下载目录查看');
-          }).catch(function (e1) {
-            Promise.resolve(step2()).then(function () {
-              say('✅ 已用浏览器打开下载链接，请在浏览器中完成下载安装');
-            }).catch(function (e2) {
-              step3();
-              say('③ 已尝试直接跳转：' + ((e2 && e2.message) || '未知'));
-            });
-          });
-        } catch (e3) {
-          say('异常：' + ((e3 && e3.message) || '未知'));
-          step3();
-        }
-      });
-    }
+  function showUpdateDialog(info, base) {
+    if (document.getElementById('updDialog')) return;
+    var apkUrl = absApkUrl(info.apkUrl || '', base);
+    var notes = (info.notes || '').replace(/\n/g, '；');
+
+    var mask = document.createElement('div');
+    mask.id = 'updDialog';
+    mask.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(8,20,34,.6);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit;';
+    mask.innerHTML =
+      '<div style="width:100%;max-width:380px;background:#fff;border-radius:16px;padding:26px 24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;">' +
+        '<div style="font-size:34px;line-height:1;margin-bottom:10px;">⬆️</div>' +
+        '<div style="font-size:18px;font-weight:800;color:#1b3a5c;margin-bottom:6px;">发现新版本</div>' +
+        '<div style="font-size:14px;color:#444;margin-bottom:4px;">新版本 v' + esc(info.version) + ' · 当前 v' + APP_VERSION + '</div>' +
+        '<div id="updNotes" style="font-size:13px;color:#666;line-height:1.6;margin:10px 0 18px;max-height:96px;overflow:auto;">' + esc(notes) + '</div>' +
+        '<div id="updActions" style="display:flex;gap:10px;">' +
+          '<button id="updLater" style="flex:1;padding:11px;border:1px solid #c9d4e0;background:#fff;color:#5a6b7d;border-radius:9px;font-size:14px;cursor:pointer;">稍后</button>' +
+          '<button id="updNow" style="flex:2;padding:11px;border:0;background:linear-gradient(135deg,#1b3a5c,#24496f);color:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;">立即更新</button>' +
+        '</div>' +
+        '<div id="updProgress" style="display:none;">' +
+          '<div style="height:10px;background:#e8eef5;border-radius:6px;overflow:hidden;margin:6px 0 8px;">' +
+            '<div id="updBar" style="height:100%;width:0%;background:linear-gradient(90deg,#c9a227,#e0bc3a);border-radius:6px;transition:width .25s;"></div>' +
+          '</div>' +
+          '<div id="updPct" style="font-size:15px;font-weight:700;color:#1b3a5c;margin:8px 0;">0%</div>' +
+          '<div id="updStatus" style="font-size:12px;color:#7a8896;line-height:1.5;">准备下载…</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+
+    var bar = document.getElementById('updBar');
+    var pct = document.getElementById('updPct');
+    var status = document.getElementById('updStatus');
+    var actions = document.getElementById('updActions');
+    var progress = document.getElementById('updProgress');
+
+    _progressSink = function (p, st) {
+      if (progress.style.display === 'none') return;
+      bar.style.width = Math.max(0, Math.min(100, p)) + '%';
+      pct.textContent = Math.round(p) + '%';
+      if (st === 'downloading') status.textContent = '正在下载安装包… ' + Math.round(p) + '%';
+      else if (st === 'installing') { status.textContent = '下载完成，正在打开安装界面…'; pct.textContent = '100%'; bar.style.width = '100%'; }
+      else if (st === 'failed') { status.textContent = '下载失败，请检查网络后重试，或到通知栏查看'; }
+      else if (st === 'done') status.textContent = '下载完成';
+    };
+
+    document.getElementById('updLater').onclick = function () {
+      if (document.body.contains(mask)) document.body.removeChild(mask);
+      _progressSink = null;
+    };
+
+    document.getElementById('updNow').onclick = function () {
+      actions.style.display = 'none';
+      progress.style.display = 'block';
+      status.textContent = '正在准备下载…';
+      var C = window.Capacitor;
+      var native = !!(C && C.isNativePlatform && C.isNativePlatform());
+
+      function startNativeDownload() {
+        if (typeof C.nativePromise === 'function')
+          return C.nativePromise('ApkUpdater', 'download', { url: apkUrl });
+        return Promise.reject(new Error('无原生桥'));
+      }
+
+      if (native) {
+        Promise.resolve(startNativeDownload()).then(function () {
+          status.textContent = '已开始下载，请稍候…';
+        }).catch(function (err) {
+          status.textContent = '调起下载失败：' + ((err && err.message) || '未知');
+        });
+      } else {
+        // 网页环境：直接用 <a download> 触发浏览器下载
+        status.textContent = '网页环境：开始下载…';
+        var a = document.createElement('a');
+        a.href = apkUrl; a.download = ''; document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+      }
+    };
   }
+
+  // 兼容旧调用：showBanner 现在等价于弹窗
+  function showBanner(info, base) { showUpdateDialog(info, base); }
 
   function decide(info, base, silent) {
     if (!info || !info.version) return { ok: false };
@@ -173,5 +191,8 @@
     return { ok: false };
   }
 
-  window.FADAVersion = { check: check, current: APP_VERSION, candidates: CANDIDATES, showBanner: showBanner };
+  window.FADAVersion = {
+    check: check, current: APP_VERSION, candidates: CANDIDATES,
+    showBanner: showBanner, showUpdateDialog: showUpdateDialog
+  };
 })();
