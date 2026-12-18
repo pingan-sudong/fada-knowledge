@@ -221,7 +221,7 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 <div class="foot">
   <b>数据来源</b>：最高人民法院官网 · 法答网精选答问（court.gov.cn）<br>
   本知识库为学习与研究用途整理，答疑意见著作权归最高人民法院及答疑专家所有；具体内容以官网原文为准。
-  <div class="ver" id="appVer">版本 v1.3.1 · 内容自动同步最高人民法院官网</div>
+  <div class="ver" id="appVer">版本 v1.3.2 · 内容自动同步最高人民法院官网</div>
 </div>
 
 <script>
@@ -450,6 +450,11 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
   window.addEventListener('resize',()=>{const ps=pageSize();if(ps!==lastPs){lastPs=ps;state.page=1;render();}});
 
   render();
+
+  // 启动后检查在线版本，发现新版时弹出升级提示（网页版与 APK 均生效）
+  setTimeout(function(){
+    try{ if(window.FADAVersion && typeof window.FADAVersion.check==='function') window.FADAVersion.check(); }catch(e){}
+  }, 1200);
 })();
 
   }
