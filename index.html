@@ -128,6 +128,12 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 .check-update{margin-left:8px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer;font-family:var(--font);}
 .check-update:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
 .check-update:disabled{opacity:.6;cursor:wait;}
+.res-box{max-width:680px;margin:0 auto 20px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow);}
+.res-title{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px;}
+.res-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+.res-links a{display:inline-block;padding:7px 13px;background:var(--navy);color:#fff;border-radius:999px;font-size:12px;text-decoration:none;white-space:nowrap;}
+.res-links a:hover{opacity:.85;}
+@media(max-width:560px){.res-links a{font-size:11px;padding:6px 10px;}}
 .upd-tip{margin-left:6px;color:var(--accent);font-weight:600;}
 
 @media(max-width:720px){
@@ -223,6 +229,16 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 </div>
 
 <div class="foot">
+  <div class="res-box">
+    <div class="res-title">📦 成品下载</div>
+    <div class="res-links">
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E5%85%A8%E9%87%8F_182%E6%9D%A1_2026-12-18.pdf" download>全量 PDF（182 条）</a>
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E5%85%A8%E9%87%8F_182%E6%9D%A1_2026-12-18.md" download>全量 Markdown</a>
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E6%9C%80%E6%96%B0%E7%89%88.apk" download>安卓 App 最新版</a>
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_%E4%BA%8C%E7%BB%B4%E7%A0%81%E5%AE%A3%E4%BC%A0%E5%9B%BE.png" download>宣传二维码</a>
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_%E7%BD%91%E9%A1%B5%E7%89%88%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" download>网页版使用说明</a>
+    </div>
+  </div>
   <b>数据来源</b>：最高人民法院官网 · 法答网精选答问（court.gov.cn）<br>
   本知识库为学习与研究用途整理，答疑意见著作权归最高人民法院及答疑专家所有；具体内容以官网原文为准。
   <div class="ver" id="appVer">版本 v1.3.7 · 内容自动同步最高人民法院官网 <button class="check-update" id="checkUpd" title="检查是否有新版本">⟳ 检查版本更新</button><span class="upd-tip" id="updTip"></span></div>
