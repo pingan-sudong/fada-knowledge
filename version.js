@@ -8,7 +8,7 @@
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.3.6';
+  var APP_VERSION = '1.3.7';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
@@ -90,7 +90,9 @@
     if (!info || !info.version) return { ok: false };
     var newer = cmp(info.version, APP_VERSION) > 0;
     if (newer && !silent) showBanner(info, base);
-    return { ok: true, version: info.version, current: APP_VERSION, newer: newer };
+    // 带回下载信息，供"检查版本更新"按钮手动弹出带下载按钮的横幅
+    return { ok: true, version: info.version, current: APP_VERSION, newer: newer,
+             info: info, base: base, apkUrl: absApkUrl(info.apkUrl || '', base) };
   }
 
   // silent=true 时不弹横幅，只返回比较结果（供"检查版本更新"按钮显示状态）
@@ -120,5 +122,5 @@
     return { ok: false };
   }
 
-  window.FADAVersion = { check: check, current: APP_VERSION, candidates: CANDIDATES };
+  window.FADAVersion = { check: check, current: APP_VERSION, candidates: CANDIDATES, showBanner: showBanner };
 })();
