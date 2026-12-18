@@ -13,12 +13,12 @@
    4. 断点只做少量结构切换，不再写死任何字号
 */
 :root{
-  --zhu:#B2302C; --zhu-deep:#8C211E; --zhu-soft:#FBEFEC; --zhu-line:#EBCBC7;
-  --ink:#1C2226; --ink-2:#566069; --ink-3:#939BA2;
-  --paper:#F4F2ED; --card:#FFFFFF; --line:#E7E3DB; --line-soft:#F1EEE8;
-  --gold:#A57E3A; --gold-soft:#F7F0E1;
-  --shadow:0 2px 14px rgba(28,34,38,.055);
-  --shadow-up:0 8px 28px rgba(28,34,38,.11);
+  --zhu:#0A84FF; --zhu-deep:#0060C0; --zhu-soft:#EAF4FF; --zhu-line:#BBD9FF;
+  --ink:#1D1D1F; --ink-2:#5B6470; --ink-3:#9AA3AE;
+  --paper:#F5F5F7; --card:#FFFFFF; --line:#E3E5E9; --line-soft:#F0F1F4;
+  --gold:#B0863E; --gold-soft:#FBF4E6;
+  --shadow:0 1px 3px rgba(0,0,0,.035),0 6px 20px rgba(0,0,0,.045);
+  --shadow-up:0 12px 34px rgba(0,0,0,.1);
   --font:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif;
   --serif:'Songti SC','STSong','Noto Serif CJK SC','SimSun',serif;
   --mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace;
@@ -40,7 +40,7 @@ body{
   font-size:1rem;               /* 正文 = 根字号，全站基准 */
   line-height:1.72;
   color:var(--ink);
-  background:#EDEAE4;
+  background:#E7E8EC;
   -webkit-font-smoothing:antialiased;
   padding-left:env(safe-area-inset-left);
   padding-right:env(safe-area-inset-right);
@@ -54,18 +54,21 @@ body{
   width:min(100%, 68rem);
   margin-inline:auto;
   min-height:100vh; min-height:100dvh;
-  background:var(--paper);
-  box-shadow:0 0 2.5rem rgba(28,34,38,.08);
+  background:#FFFFFF;
+  box-shadow:0 0 3rem rgba(0,0,0,.06);
   position:relative;
 }
 
 /* ---------- 顶部品牌栏 ---------- */
 .hdr{
   position:sticky; top:0; z-index:30;
-  background:linear-gradient(125deg,#171C21 0%,#252E36 100%);
-  color:#fff;
-  padding:calc(env(safe-area-inset-top) + .95rem) 1.1rem .95rem;
-  border-bottom:3px solid var(--zhu);
+  background:rgba(255,255,255,.94);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  color:var(--ink);
+  padding:calc(env(safe-area-inset-top) + .8rem) 1.1rem .8rem;
+  border-bottom:1px solid var(--line);
+  box-shadow:0 1px 6px rgba(0,0,0,.03);
 }
 .hdr-in{display:flex;align-items:center;justify-content:space-between;gap:1rem;}
 .brand{display:flex;align-items:center;gap:.7rem;min-width:0;}
@@ -73,11 +76,11 @@ body{
 .brand h1{
   font-family:var(--serif);
   font-size:clamp(1.05rem,.95rem + .45vw,1.45rem);
-  font-weight:700;letter-spacing:.05em;color:#F7F4EE;white-space:nowrap;
+  font-weight:650;letter-spacing:.02em;color:var(--ink);white-space:nowrap;
 }
 .brand p{
   font-size:clamp(.62rem,.58rem + .18vw,.74rem);
-  color:#98A2AB;margin-top:.1rem;letter-spacing:.02em;
+  color:var(--ink-3);margin-top:.1rem;letter-spacing:.02em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw;
 }
 .hdr-stats{display:flex;gap:clamp(.8rem,1.6vw,1.4rem);flex:0 0 auto;}
@@ -85,9 +88,9 @@ body{
 .hdr-stat b{
   display:block;
   font:700 clamp(1.15rem,1rem + .7vw,1.6rem)/1 var(--mono);
-  color:var(--gold);font-variant-numeric:tabular-nums;
+  color:var(--zhu);font-variant-numeric:tabular-nums;
 }
-.hdr-stat span{font-size:.6rem;color:#98A2AB;letter-spacing:.1em;margin-top:.25rem;display:block;}
+.hdr-stat span{font-size:.6rem;color:var(--ink-3);letter-spacing:.1em;margin-top:.25rem;display:block;}
 
 /* ---------- 全局搜索区 ---------- */
 .search-zone{background:var(--card);padding:.8rem 1rem .7rem;border-bottom:1px solid var(--line);}
@@ -139,6 +142,62 @@ body{
 .views{padding:0 0 1.2rem;}
 .view{display:none;animation:viewIn .26s var(--ease) both;}
 .view.active{display:block;}
+/* ===== 阅读器三栏布局（苹果 Text Library 风格） ===== */
+.reader{display:grid;grid-template-columns:minmax(0,1fr);}
+@media(min-width:64rem){
+  .reader{grid-template-columns:13.5rem minmax(0,1fr) 12.5rem;}
+}
+@media(min-width:48rem) and (max-width:63.99rem){
+  .reader{grid-template-columns:12rem minmax(0,1fr);}
+  .reader-side{display:none;}
+}
+.reader-nav{border-right:1px solid var(--line);background:var(--paper);min-width:0;}
+.rn-head{
+  display:flex;align-items:center;gap:.5rem;padding:1.05rem 1rem .55rem;
+  font-size:.78rem;font-weight:700;color:var(--ink-2);letter-spacing:.1em;
+}
+.rn-mark{width:.55rem;height:.55rem;border-radius:.18rem;background:var(--zhu);display:inline-block;}
+.reader-nav .chips-bar{padding:0 .6rem 1.1rem;display:block;}
+.reader-nav .dim-switch{display:flex;width:100%;margin-bottom:.65rem;}
+.reader-nav .dim-switch button{flex:1;}
+.reader-nav .chips{display:flex;flex-direction:column;overflow:visible;gap:.18rem;width:100%;padding:0;}
+.reader-nav .chip{
+  text-align:left;border:none;background:transparent;color:var(--ink-2);
+  border-radius:.5rem;padding:.55rem .7rem;width:100%;
+  border-left:2px solid transparent;transition:.18s var(--ease);
+}
+.reader-nav .chip.active{
+  background:var(--zhu-soft);color:var(--zhu-deep);font-weight:600;
+  border-left-color:var(--zhu);box-shadow:none;
+}
+.reader-main{min-width:0;background:var(--card);}
+.reader-main .feed{grid-template-columns:minmax(0,1fr);padding:1.05rem 1.3rem 0;gap:1rem;}
+.reader-main .qcard{border-radius:.85rem;box-shadow:none;border:1px solid var(--line);}
+.reader-main .qcard:hover{box-shadow:var(--shadow);}
+.reader-side{border-left:1px solid var(--line);background:var(--paper);padding:1.05rem .95rem;min-width:0;}
+.rs-block{margin-bottom:1.6rem;}
+.rs-title{
+  font-size:.7rem;font-weight:700;color:var(--ink-3);
+  letter-spacing:.11em;margin-bottom:.65rem;
+}
+.rs-desc{font-size:.78rem;color:var(--ink-2);line-height:1.8;}
+.rs-desc b{color:var(--zhu-deep);font-family:var(--mono);}
+.rs-stat{display:flex;gap:.5rem;}
+.rs-stat .me-stat{flex:1;}
+@media(max-width:47.99rem){
+  .reader-side{display:none;}
+  .reader-nav{border-right:none;border-bottom:1px solid var(--line);}
+  .rn-head{display:none;}
+  .reader-nav .chips-bar{padding:.6rem .85rem;display:flex;align-items:center;gap:.6rem;}
+  .reader-nav .dim-switch{width:auto;flex:0 0 auto;margin:0;}
+  .reader-nav .chips{flex-direction:row;overflow-x:auto;width:auto;flex:1;}
+  .reader-nav .chip{
+    width:auto;white-space:nowrap;border:1px solid var(--line);background:var(--card);
+    border-radius:999px;padding:.4rem .85rem;border-left-width:1px;
+  }
+  .reader-nav .chip.active{background:var(--zhu);color:#fff;border-color:var(--zhu);}
+  .reader-main .feed{padding:.85rem .85rem 0;}
+}
 @keyframes viewIn{from{opacity:0;transform:translateY(.5rem);}to{opacity:1;transform:none;}}
 
 /* ---------- 分类 chips（浏览页） ---------- */
@@ -585,8 +644,8 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     <div class="hdr-in">
       <div class="brand">
         <svg width="42" height="42" viewBox="0 0 48 48" aria-label="法" role="img" style="flex:0 0 auto">
-          <rect x="1.5" y="1.5" width="45" height="45" rx="4" fill="#B2302C" stroke="#8C211E" stroke-width="1"/>
-          <rect x="5" y="5" width="38" height="38" rx="3" fill="none" stroke="#F6E8E6" stroke-width="1" opacity=".55"/>
+          <rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#0A84FF" stroke="#0060C0" stroke-width="1"/>
+          <rect x="5" y="5" width="38" height="38" rx="8" fill="none" stroke="#EAF4FF" stroke-width="1" opacity=".6"/>
           <text x="24" y="34" font-size="27" font-weight="700" fill="#FFFFFF" text-anchor="middle" font-family="'Songti SC','STSong','SimSun',serif">法</text>
         </svg>
         <div style="min-width:0">
@@ -616,17 +675,38 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
 
   <main class="views">
 
-    <!-- ===== 浏览 ===== -->
+    <!-- ===== 浏览：阅读器三栏（导航 / 正文 / 关键词） ===== -->
     <section class="view active" id="view-browse">
-      <div class="chips-bar">
-        <div class="dim-switch" id="dimSwitch">
-          <button id="dimBatch" class="active">按批次</button>
-          <button id="dimTopic">按部门法</button>
+      <div class="reader">
+        <aside class="reader-nav">
+          <div class="rn-head"><span class="rn-mark"></span>目录</div>
+          <div class="chips-bar">
+            <div class="dim-switch" id="dimSwitch">
+              <button id="dimBatch" class="active">按批次</button>
+              <button id="dimTopic">按部门法</button>
+            </div>
+            <div class="chips" id="chips"></div>
+          </div>
+        </aside>
+        <div class="reader-main">
+          <div class="feed" id="feed-browse"></div>
+          <div class="more-box" id="more-browse"></div>
         </div>
-        <div class="chips" id="chips"></div>
+        <aside class="reader-side">
+          <div class="rs-block">
+            <div class="rs-title">关于知识库</div>
+            <p class="rs-desc">最高人民法院法答网精选答问，按批次与部门法整理。当前收录 <b id="rsQa">—</b> 条问答。</p>
+          </div>
+          <div class="rs-block">
+            <div class="rs-title">热门部门法</div>
+            <div class="chip-cloud" id="rsTopics"></div>
+          </div>
+          <div class="rs-block rs-stat">
+            <div class="me-stat"><b id="rsBatch">—</b><span>批次</span></div>
+            <div class="me-stat"><b id="rsTopic">—</b><span>部门法</span></div>
+          </div>
+        </aside>
       </div>
-      <div class="feed" id="feed-browse"></div>
-      <div class="more-box" id="more-browse"></div>
     </section>
 
     <!-- ===== 检索 ===== -->
@@ -805,7 +885,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   function allTopics(){ return [...new Set(DATA.map(d=>d.topic))]; }
   function refreshStats(){
     const q=DATA.length, b=allBatches().length, t=allTopics().length;
-    [['#statQa',q],['#statBatch',b],['#meQa',q],['#meBatch',b],['#meTopic',t]].forEach(([sel,v])=>{const e=$(sel);if(e)e.textContent=v;});
+    [['#statQa',q],['#statBatch',b],['#meQa',q],['#meBatch',b],['#meTopic',t],['#rsQa',q],['#rsBatch',b],['#rsTopic',t]].forEach(([sel,v])=>{const e=$(sel);if(e)e.textContent=v;});
     const badge=$('#favBadge'); if(badge){const n=favs().length;badge.textContent=n;badge.classList.toggle('show',n>0);}
   }
 
@@ -824,6 +904,11 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     }
   }
 
+  // ---- 右栏：热门部门法 ----
+  function renderSide(){
+    const box=$('#rsTopics'); if(!box) return;
+    box.innerHTML=allTopics().slice(0,9).map(t=>`<button class="disc-chip hot" data-kw="${esc(t)}">${esc(t)}</button>`).join('');
+  }
   // ---- 发现页：历史 + 热门 ----
   function renderDiscover(){
     const hb=$('#histBlock'), hc=$('#histChips'), a=hist();
@@ -1139,7 +1224,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   // ---- 内容自动更新后刷新 ----
   window.addEventListener('fada:updated',e=>{
     DATA=(window.FADA_DATA||[]).slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
-    refreshStats();renderChips();
+    refreshStats();renderChips();renderSide();
     if(state.view==='browse') mount('browse',browseList(),'');
     if(state.view==='fav') mount('fav',favList(),'');
     if(state.view==='search'&&state.kw) showResults();
@@ -1149,7 +1234,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   });
 
   // ---- 初始化 ----
-  refreshStats();renderChips();renderDiscover();mount('browse',browseList(),'');
+  refreshStats();renderChips();renderSide();renderDiscover();mount('browse',browseList(),'');
 
   // 分享锚点：#qa-<id> 直接定位并展开
   function jumpToHash(){
