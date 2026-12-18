@@ -2,1708 +2,513 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#1C2226">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>法答网精选答问知识库</title>
 <style>
-/* ============ 流体自适应设计系统（W3C 现代响应式） ============
-   1. 根字号 clamp() 随视口平滑缩放 -> 所有 rem 字号/间距自动适配
-   2. 卡片 grid auto-fill minmax() -> 列数随容器宽度自动决定(手机1列/宽屏2列)
-   3. 容器 min() 流体限宽，dvh 动态视口，env() 安全区
-   4. 断点只做少量结构切换，不再写死任何字号
-*/
 :root{
-  --zhu:#0A84FF; --zhu-deep:#0060C0; --zhu-soft:#EAF4FF; --zhu-line:#BBD9FF;
-  --ink:#1D1D1F; --ink-2:#5B6470; --ink-3:#9AA3AE;
-  --paper:#F5F5F7; --card:#FFFFFF; --line:#E3E5E9; --line-soft:#F0F1F4;
-  --gold:#B0863E; --gold-soft:#FBF4E6;
-  --shadow:0 1px 3px rgba(0,0,0,.035),0 6px 20px rgba(0,0,0,.045);
-  --shadow-up:0 12px 34px rgba(0,0,0,.1);
-  --font:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif;
-  --serif:'Songti SC','STSong','Noto Serif CJK SC','SimSun',serif;
-  --mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace;
-  --ease:cubic-bezier(.22,.61,.36,1);
-  --spring:cubic-bezier(.34,1.56,.64,1);
-  /* 流体间距令牌：随根字号缩放 */
-  --sp-1:.42rem; --sp-2:.62rem; --sp-3:.85rem; --sp-4:1.1rem; --sp-5:1.4rem;
+  --navy:#1b3a5c; --navy-2:#24496f; --gold:#c9a227; --gold-soft:#f5ecd2;
+  --bg:#f7f6f2; --card:#fff; --ink:#243040; --ink-2:#5b6674; --line:#e5e2da;
+  --accent:#9c2b2b; --tag-bg:#eef2f7; --shadow:0 2px 14px rgba(27,58,92,.07);
+  --font:'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif;
 }
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-/* 根字号：375px≈15.3px / 820px≈17.8px / ≥1200px=18px，连续无跳变 */
-html{
-  font-size:clamp(15px, 13px + 0.55vw, 18px);
-  scroll-behavior:smooth;
-  -webkit-text-size-adjust:100%; /* 禁止手机浏览器横屏时私自放大字号 */
-  text-size-adjust:100%;
-}
-body{
-  font-family:var(--font);
-  font-size:1rem;               /* 正文 = 根字号，全站基准 */
-  line-height:1.72;
-  color:var(--ink);
-  background:#E7E8EC;
-  -webkit-font-smoothing:antialiased;
-  padding-left:env(safe-area-inset-left);
-  padding-right:env(safe-area-inset-right);
-  padding-bottom:calc(5.25rem + env(safe-area-inset-bottom));
-  min-height:100vh; min-height:100dvh;
-  overflow-x:hidden;
-}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased;}
 
-/* App 外壳：流体限宽，桌面自动变宽而非锁死窄条 */
-.shell{
-  width:min(100%, 68rem);
-  margin-inline:auto;
-  min-height:100vh; min-height:100dvh;
-  background:#FFFFFF;
-  box-shadow:0 0 3rem rgba(0,0,0,.06);
-  position:relative;
-}
+/* 顶部 */
+.top{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:34px 0 30px;}
+.top-inner{max-width:1120px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:16px;}
+.brand-mark{width:46px;height:46px;border:2px solid var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font:700 26px/1 serif;color:var(--gold);}
+.brand h1{font-size:27px;letter-spacing:.05em;font-weight:700;}
+.brand p{font-size:13px;color:#b9c9db;margin-top:2px;}
+.stats{display:flex;gap:38px;}
+.stat{text-align:center;}
+.stat b{display:block;font:700 34px/1 var(--font);color:var(--gold);font-variant-numeric:tabular-nums;}
+.stat span{font-size:12px;color:#b9c9db;letter-spacing:.1em;}
 
-/* ---------- 顶部品牌栏 ---------- */
-.hdr{
-  position:sticky; top:0; z-index:30;
-  background:rgba(255,255,255,.94);
-  -webkit-backdrop-filter:saturate(180%) blur(20px);
-  backdrop-filter:saturate(180%) blur(20px);
-  color:var(--ink);
-  padding:calc(env(safe-area-inset-top) + .8rem) 1.1rem .8rem;
-  border-bottom:1px solid var(--line);
-  box-shadow:0 1px 6px rgba(0,0,0,.03);
-}
-.hdr-in{display:flex;align-items:center;justify-content:space-between;gap:1rem;}
-.brand{display:flex;align-items:center;gap:.7rem;min-width:0;}
-.brand svg{width:clamp(2rem,2.6rem + .3vw,2.8rem);height:auto;flex:0 0 auto;}
-.brand h1{
-  font-family:var(--serif);
-  font-size:clamp(1.05rem,.95rem + .45vw,1.45rem);
-  font-weight:650;letter-spacing:.02em;color:var(--ink);white-space:nowrap;
-}
-.brand p{
-  font-size:clamp(.62rem,.58rem + .18vw,.74rem);
-  color:var(--ink-3);margin-top:.1rem;letter-spacing:.02em;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw;
-}
-.hdr-stats{display:flex;gap:clamp(.8rem,1.6vw,1.4rem);flex:0 0 auto;}
-.hdr-stat{text-align:center;}
-.hdr-stat b{
-  display:block;
-  font:700 clamp(1.15rem,1rem + .7vw,1.6rem)/1 var(--mono);
-  color:var(--zhu);font-variant-numeric:tabular-nums;
-}
-.hdr-stat span{font-size:.6rem;color:var(--ink-3);letter-spacing:.1em;margin-top:.25rem;display:block;}
-
-/* ---------- 全局搜索区 ---------- */
-.search-zone{background:var(--card);padding:.8rem 1rem .7rem;border-bottom:1px solid var(--line);}
-.search-wrap{max-width:none;}
-.search{
-  display:flex;align-items:center;gap:.6rem;
-  background:var(--paper);border:1px solid var(--line);
-  border-radius:.75rem;padding:.35rem .35rem .35rem .9rem;
-  transition:border-color .2s,box-shadow .2s;
-}
-.search:focus-within{border-color:var(--zhu);box-shadow:0 0 0 3px var(--zhu-soft);}
-.search .s-ic{flex:0 0 auto;color:var(--ink-3);font-size:1.1rem;line-height:1;}
-.search input{
-  flex:1;min-width:0;border:none;outline:none;background:transparent;
-  font-size:1rem;color:var(--ink);font-family:var(--font);
-}
-.search input::placeholder{color:#AEB5BC;}
-.search .clear{
-  width:1.5rem;height:1.5rem;border:none;background:#E9E6E0;color:#7A838C;
-  border-radius:50%;cursor:pointer;font-size:1rem;display:none;
-  align-items:center;justify-content:center;flex:0 0 auto;
-}
+/* 搜索 */
+.search-wrap{max-width:1120px;margin:-22px auto 0;padding:0 28px;position:relative;z-index:2;}
+.search{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);display:flex;align-items:center;padding:6px 8px 6px 20px;}
+.search input{flex:1;border:none;outline:none;font-size:16px;padding:12px 0;color:var(--ink);background:transparent;}
+.search input::placeholder{color:#a8afb8;}
+.search .clear{width:30px;height:30px;border:none;background:#eef0f3;border-radius:50%;color:#8a929c;cursor:pointer;font-size:17px;display:none;align-items:center;justify-content:center;flex:0 0 auto;}
 .search .clear.show{display:flex;}
-.search .go{
-  background:var(--zhu);color:#fff;border:none;border-radius:.55rem;
-  padding:.6rem 1.1rem;font-size:.9rem;font-weight:600;letter-spacing:.04em;
-  cursor:pointer;flex:0 0 auto;min-height:2.5rem;
-}
+.search .sbtn{background:var(--navy);color:#fff;border:none;border-radius:7px;padding:11px 24px;font-size:15px;cursor:pointer;flex:0 0 auto;}
 
-/* update.js 注入的内容更新状态条：融入搜索区下方 */
-#updateBar{
-  display:flex !important;align-items:center;gap:.55rem;
-  margin:.6rem 0 0 !important;padding:.45rem .75rem !important;
-  background:var(--zhu-soft) !important;border:1px solid var(--zhu-line) !important;
-  border-radius:.55rem !important;box-shadow:none !important;
-}
-#updateBar .ub-dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--zhu) !important;flex:none;animation:pulse 2s infinite;}
-#updateBar .ub-text{font-size:.75rem;color:var(--ink-2) !important;flex:1;}
-#updateBar .ub-text.ok{color:var(--zhu-deep) !important;}
-#updateBar .ub-text.err{color:var(--zhu) !important;}
-#updateBar .ub-btn{
-  border:0;background:var(--zhu) !important;color:#fff !important;
-  font-size:.75rem;padding:.4rem .75rem;border-radius:.45rem;cursor:pointer;min-height:2rem;
-}
-#updateBar .ub-btn:disabled{opacity:.6;cursor:wait;}
-@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.45;transform:scale(.8);}}
+/* 主体 */
+.main{max-width:1120px;margin:26px auto 60px;padding:0 28px;}
 
-/* ---------- 视图容器 ---------- */
-.views{padding:0 0 1.2rem;}
-.view{display:none;animation:viewIn .26s var(--ease) both;}
-.view.active{display:block;}
-/* ===== 阅读器三栏布局（苹果 Text Library 风格） ===== */
-.reader{display:grid;grid-template-columns:minmax(0,1fr);}
-@media(min-width:64rem){
-  .reader{grid-template-columns:13.5rem minmax(0,1fr) 12.5rem;}
-}
-@media(min-width:48rem) and (max-width:63.99rem){
-  .reader{grid-template-columns:12rem minmax(0,1fr);}
-  .reader-side{display:none;}
-}
-.reader-nav{border-right:1px solid var(--line);background:var(--paper);min-width:0;}
-.rn-head{
-  display:flex;align-items:center;gap:.5rem;padding:1.05rem 1rem .55rem;
-  font-size:.78rem;font-weight:700;color:var(--ink-2);letter-spacing:.1em;
-}
-.rn-mark{width:.55rem;height:.55rem;border-radius:.18rem;background:var(--zhu);display:inline-block;}
-.reader-nav .chips-bar{padding:0 .6rem 1.1rem;display:block;}
-.reader-nav .dim-switch{display:flex;width:100%;margin-bottom:.65rem;}
-.reader-nav .dim-switch button{flex:1;}
-.reader-nav .chips{display:flex;flex-direction:column;overflow:visible;gap:.18rem;width:100%;padding:0;}
-.reader-nav .chip{
-  text-align:left;border:none;background:transparent;color:var(--ink-2);
-  border-radius:.5rem;padding:.55rem .7rem;width:100%;
-  border-left:2px solid transparent;transition:.18s var(--ease);
-}
-.reader-nav .chip.active{
-  background:var(--zhu-soft);color:var(--zhu-deep);font-weight:600;
-  border-left-color:var(--zhu);box-shadow:none;
-}
-.reader-main{min-width:0;background:var(--card);}
-.reader-main .feed{grid-template-columns:minmax(0,1fr);padding:1.05rem 1.3rem 0;gap:1rem;}
-.reader-main .qcard{border-radius:.85rem;box-shadow:none;border:1px solid var(--line);}
-.reader-main .qcard:hover{box-shadow:var(--shadow);}
-.reader-side{border-left:1px solid var(--line);background:var(--paper);padding:1.05rem .95rem;min-width:0;}
-.rs-block{margin-bottom:1.6rem;}
-.rs-title{
-  font-size:.7rem;font-weight:700;color:var(--ink-3);
-  letter-spacing:.11em;margin-bottom:.65rem;
-}
-.rs-desc{font-size:.78rem;color:var(--ink-2);line-height:1.8;}
-.rs-desc b{color:var(--zhu-deep);font-family:var(--mono);}
-.rs-stat{display:flex;gap:.5rem;}
-.rs-stat .me-stat{flex:1;}
-@media(max-width:47.99rem){
-  .reader-side{display:none;}
-  .reader-nav{border-right:none;border-bottom:1px solid var(--line);}
-  .rn-head{display:none;}
-  .reader-nav .chips-bar{padding:.6rem .85rem;display:flex;align-items:center;gap:.6rem;}
-  .reader-nav .dim-switch{width:auto;flex:0 0 auto;margin:0;}
-  .reader-nav .chips{flex-direction:row;overflow-x:auto;width:auto;flex:1;}
-  .reader-nav .chip{
-    width:auto;white-space:nowrap;border:1px solid var(--line);background:var(--card);
-    border-radius:999px;padding:.4rem .85rem;border-left-width:1px;
-  }
-  .reader-nav .chip.active{background:var(--zhu);color:#fff;border-color:var(--zhu);}
-  .reader-main .feed{padding:.85rem .85rem 0;}
-}
-@keyframes viewIn{from{opacity:0;transform:translateY(.5rem);}to{opacity:1;transform:none;}}
+/* 筛选栏 */
+.filters{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 22px;box-shadow:var(--shadow);margin-bottom:22px;}
+.filter-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.filter-row + .filter-row{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);}
+.flabel{font-size:13px;color:var(--ink-2);font-weight:600;flex:0 0 auto;min-width:66px;}
+.mode-tabs{display:flex;background:#eef1f5;border-radius:7px;padding:3px;}
+.mode-tabs button{border:none;background:transparent;padding:7px 18px;font-size:14px;color:var(--ink-2);border-radius:5px;cursor:pointer;font-family:var(--font);}
+.mode-tabs button.active{background:#fff;color:var(--navy);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+select{border:1px solid var(--line);border-radius:7px;padding:8px 14px;font-size:14px;color:var(--ink);background:#fff;font-family:var(--font);cursor:pointer;outline:none;}
+.tags{display:flex;gap:8px;flex-wrap:wrap;flex:1;}
+.tag{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 15px;font-size:13px;color:var(--ink-2);cursor:pointer;transition:.15s;font-family:var(--font);}
+.tag:hover{border-color:var(--navy);color:var(--navy);}
+.tag.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.reset{margin-left:auto;border:none;background:transparent;color:var(--accent);font-size:13px;cursor:pointer;font-family:var(--font);}
+.reset:hover{text-decoration:underline;}
 
-/* ---------- 分类 chips（浏览页） ---------- */
-.chips-bar{display:flex;align-items:center;gap:.6rem;padding:.8rem 1rem .25rem;}
-.dim-switch{
-  display:flex;background:#E9E6E0;border-radius:.55rem;padding:.18rem;flex:0 0 auto;
-}
-.dim-switch button{
-  border:none;background:transparent;color:var(--ink-2);
-  font-size:.78rem;padding:.4rem .7rem;border-radius:.45rem;cursor:pointer;
-  font-family:var(--font);white-space:nowrap;min-height:2rem;
-}
-.dim-switch button.active{background:var(--card);color:var(--zhu);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08);}
-.chips{
-  flex:1;min-width:0;display:flex;gap:.5rem;
-  overflow-x:auto;-webkit-overflow-scrolling:touch;padding:.25rem 0;scrollbar-width:none;
-}
-.chips::-webkit-scrollbar{display:none;}
-.chip{
-  flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink-2);
-  border-radius:999px;padding:.4rem .85rem;font-size:.78rem;cursor:pointer;
-  font-family:var(--font);white-space:nowrap;transition:.18s var(--ease);min-height:2rem;
-}
-.chip.active{
-  background:var(--zhu);border-color:var(--zhu);color:#fff;font-weight:600;
-  box-shadow:0 2px 8px rgba(178,48,44,.24);
-}
+/* 结果信息 */
+.result-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.result-bar .cnt{font-size:14px;color:var(--ink-2);}
+.result-bar .cnt b{color:var(--navy);font-size:16px;}
+.sort{font-size:13px;color:var(--ink-2);}
 
-/* ---------- 检索页：历史 / 热词 ---------- */
-.discover{padding:1rem 1rem .25rem;}
-.disc-block{margin-bottom:1.25rem;}
-.disc-title{
-  font-size:.82rem;font-weight:700;color:var(--ink-2);margin-bottom:.6rem;
-  display:flex;align-items:center;justify-content:space-between;letter-spacing:.03em;
-}
-.disc-title .clr{border:none;background:transparent;color:var(--zhu);font-size:.75rem;cursor:pointer;font-weight:400;}
-.chip-cloud{display:flex;gap:.5rem;flex-wrap:wrap;}
-.disc-chip{
-  border:1px solid var(--line);background:var(--card);color:var(--ink-2);
-  border-radius:.55rem;padding:.45rem .8rem;font-size:.82rem;cursor:pointer;
-  font-family:var(--font);transition:.18s var(--ease);min-height:2.2rem;
-}
-.disc-chip:hover,.disc-chip:active{border-color:var(--zhu);color:var(--zhu);}
-.disc-chip.hot{border-color:var(--zhu-line);background:var(--zhu-soft);color:var(--zhu-deep);}
+/* 卡片 */
+.qa{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;}
+.qa-head{padding:22px 26px;cursor:pointer;transition:.15s;}
+.qa-head:hover{background:#fcfbf8;}
+.qa-meta{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.batch-badge{background:var(--gold-soft);color:#8a6d12;border:1px solid #e6d59a;border-radius:5px;padding:3px 10px;font-size:12px;font-weight:700;}
+.topic-badge{background:var(--tag-bg);color:var(--navy);border-radius:5px;padding:3px 10px;font-size:12px;}
+.qa-num{font-size:12px;color:#9aa3ad;margin-left:auto;}
+.qa-q{font-size:19px;font-weight:700;color:var(--ink);line-height:1.55;}
+.qa-q .qmark{color:var(--accent);margin-right:6px;}
+.qa-body{display:none;padding:0 26px 24px;}
+.qa.open .qa-body{display:block;}
+.qa.open .qa-head{border-bottom:1px solid var(--line);}
+.qa-body .sec-label{font-size:12px;font-weight:700;color:var(--navy);letter-spacing:.08em;margin:16px 0 8px;padding-left:10px;border-left:3px solid var(--gold);}
+.answer{font-size:15px;color:#39434f;line-height:1.9;white-space:pre-wrap;text-align:justify;}
+.persons{margin-top:18px;padding:14px 18px;background:#f8f9fb;border-radius:7px;font-size:13px;color:var(--ink-2);display:grid;gap:6px;}
+.persons b{color:var(--navy);}
+.qa-foot{margin-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.source{font-size:12px;color:#98a1ab;}
+.orig-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--navy);text-decoration:none;border:1px solid var(--navy);border-radius:6px;padding:6px 14px;}
+.orig-link:hover{background:var(--navy);color:#fff;}
+.qa-export{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.mini-exp{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:6px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);}
+.mini-exp:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
+.toggle-hint{font-size:12px;color:#a8afb8;float:right;margin-top:12px;}
 
-/* ---------- 卡片信息流：auto-fill 自动决定列数 ---------- */
-.feed{
-  padding:.5rem .85rem 0;
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));
-  gap:.85rem;
-  align-items:start;
-}
-.qcard{
-  background:var(--card);border:1px solid var(--line);border-radius:1rem;
-  box-shadow:var(--shadow);overflow:hidden;position:relative;
-  animation:cardIn .38s var(--ease) both;
-  transition:box-shadow .25s var(--ease),transform .25s var(--ease);
-  min-width:0;
-}
-.qcard:hover{box-shadow:var(--shadow-up);}
-.qcard::before{
-  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--zhu);
-  transform:scaleY(.28);transform-origin:top;transition:transform .4s var(--ease);
-}
-.qcard.open::before{transform:scaleY(1);}
-.qcard .qbody{padding:1rem 1.1rem 1rem 1.25rem;}
-.qc-top{display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem;flex-wrap:wrap;}
-.qtag{
-  font-size:.69rem;color:var(--ink-2);background:#F0EDE7;border-radius:.4rem;
-  padding:.2rem .55rem;white-space:nowrap;
-}
-.qtag.batch{background:var(--zhu);color:#fff;font-weight:600;}
-.qtag.topic{background:var(--gold-soft);color:var(--gold);}
-.qno{font:.69rem/1 var(--mono);color:var(--ink-3);margin-left:auto;letter-spacing:.02em;}
-.qstar{
-  border:1px solid var(--line);background:#fff;color:var(--ink-3);border-radius:.5rem;
-  width:2rem;height:2rem;font-size:1.05rem;line-height:1;cursor:pointer;
-  flex:0 0 auto;transition:.18s var(--spring);
-}
-.qstar.on{background:var(--zhu-soft);border-color:var(--zhu);color:var(--zhu);}
-.qstar.pop{animation:starPop .42s var(--spring);}
-.qtitle{
-  font-family:var(--serif);
-  font-size:clamp(1.05rem,.95rem + .5vw,1.28rem);
-  font-weight:700;color:var(--ink);line-height:1.5;letter-spacing:.01em;
-}
-.qtitle .qm{color:var(--zhu);font-family:var(--mono);font-size:.92em;margin-right:.4em;}
-.qexcerpt{
-  font-size:.82rem;color:var(--ink-2);line-height:1.7;margin-top:.5rem;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-}
-.qexpand{
-  display:inline-flex;align-items:center;gap:.3rem;margin-top:.8rem;
-  border:1px solid var(--zhu-line);background:var(--zhu-soft);color:var(--zhu-deep);
-  border-radius:.5rem;padding:.4rem .8rem;font-size:.78rem;font-weight:600;
-  cursor:pointer;font-family:var(--font);transition:.2s var(--ease);min-height:2.2rem;
-}
-.qexpand:hover{background:var(--zhu);color:#fff;border-color:var(--zhu);}
-.qexpand .arw{display:inline-block;transition:transform .3s var(--ease);font-size:1rem;}
-.qcard.open .qexpand .arw{transform:rotate(90deg);}
-/* 展开详情 */
-.qdetail{max-height:0;opacity:0;overflow:hidden;transition:max-height .42s var(--ease),opacity .3s var(--ease);}
-.qcard.open .qdetail{max-height:3400px;opacity:1;}
-.qdetail-in{padding:.25rem 1.1rem 1.1rem 1.25rem;border-top:1px solid var(--line-soft);margin-top:.85rem;}
-.qsec{
-  font-size:.7rem;font-weight:700;color:var(--zhu);letter-spacing:.12em;margin:1rem 0 .55rem;
-  display:flex;align-items:center;gap:.45rem;
-}
-.qsec::before{content:'';width:.9rem;height:2px;background:var(--zhu);}
-/* 正文：流体字号 + 舒适阅读行高，长文不两端对齐 */
-.qanswer{
-  font-size:calc(clamp(1rem,.95rem + .22vw,1.12rem) * var(--fs-mul,1));
-  color:#333B42;line-height:var(--lh-val,1.95);white-space:pre-wrap;word-break:break-word;
-  text-align:left;overflow-wrap:anywhere;
-}
-.qpersons{
-  margin-top:1rem;padding:.75rem .9rem;background:var(--paper);
-  border-left:2px solid var(--gold);border-radius:0 .5rem .5rem 0;
-  font-size:.78rem;color:var(--ink-2);display:grid;gap:.3rem;line-height:1.7;
-}
-.qpersons b{color:var(--zhu-deep);}
-.qacts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;}
-.qacts button,.qacts a{
-  border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:.5rem;
-  padding:.45rem .75rem;font-size:.75rem;font-weight:600;cursor:pointer;
-  font-family:var(--font);text-decoration:none;display:inline-flex;align-items:center;
-  transition:.18s var(--ease);white-space:nowrap;min-height:2.1rem;
-}
-.qacts button:hover,.qacts a:hover{border-color:var(--zhu);color:var(--zhu);}
-.qacts a.orig{border-color:var(--zhu);color:var(--zhu);}
-.qacts a.orig:hover{background:var(--zhu);color:#fff;}
-.qsrc{font-size:.69rem;color:var(--ink-3);margin-top:.75rem;line-height:1.6;}
-
-/* 加载更多 / 结束标记 */
-.more-box{padding:.4rem .85rem .6rem;text-align:center;}
-.more-btn{
-  border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:.65rem;
-  padding:.7rem 1.4rem;font-size:.82rem;font-weight:600;cursor:pointer;font-family:var(--font);
-  box-shadow:var(--shadow);transition:.2s var(--ease);display:inline-flex;align-items:center;gap:.5rem;
-  min-height:2.6rem;
-}
-.more-btn:hover{border-color:var(--zhu);color:var(--zhu);}
-.more-btn.loading{color:var(--zhu);border-color:var(--zhu-line);}
-.more-btn .spin{
-  width:.85rem;height:.85rem;border:2px solid var(--zhu-line);border-top-color:var(--zhu);
-  border-radius:50%;animation:spin .8s linear infinite;display:none;
-}
-.more-btn.loading .spin{display:inline-block;}
-.feed-end{font-size:.75rem;color:var(--ink-3);padding:.5rem 0 .25rem;}
-@keyframes spin{to{transform:rotate(360deg);}}
+/* 高亮 */
+mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 
 /* 空状态 */
-.empty{grid-column:1/-1;text-align:center;padding:3.5rem 1.25rem;color:var(--ink-2);}
-.empty .ico{font-size:2.5rem;margin-bottom:.75rem;opacity:.5;}
-.empty p{font-size:.9rem;line-height:1.7;}
-.empty .sub{font-size:.75rem;color:var(--ink-3);margin-top:.4rem;}
-.empty .act{
-  margin-top:1rem;border:1px solid var(--zhu);background:var(--zhu-soft);color:var(--zhu-deep);
-  border-radius:.55rem;padding:.5rem 1.1rem;font-size:.82rem;font-weight:600;cursor:pointer;font-family:var(--font);
-}
+.empty{text-align:center;padding:70px 0;color:var(--ink-2);}
+.empty .ico{font-size:44px;color:#c8ced6;margin-bottom:14px;}
+.empty p{font-size:15px;}
 
-/* ---------- 我的页 ---------- */
-.me{padding:1rem .9rem 0;}
-.me-hero{
-  background:linear-gradient(135deg,#1C2226,#303A42);border-radius:1rem;padding:1.2rem;color:#fff;
-  display:flex;align-items:center;gap:1rem;margin-bottom:1rem;box-shadow:var(--shadow);
-}
-.me-seal{
-  width:clamp(2.8rem,3.2rem + .3vw,3.6rem);height:auto;aspect-ratio:1;flex:0 0 auto;
-  border-radius:.5rem;background:var(--zhu);display:flex;align-items:center;justify-content:center;
-  font-family:var(--serif);font-size:clamp(1.5rem,1.3rem + .6vw,2rem);font-weight:700;
-  box-shadow:0 3px 12px rgba(178,48,44,.4);
-}
-.me-hero h2{font-family:var(--serif);font-size:clamp(1rem,.92rem + .35vw,1.2rem);letter-spacing:.04em;}
-.me-hero p{font-size:.74rem;color:#A7B0B7;margin-top:.25rem;line-height:1.6;}
-.me-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:1rem;}
-.me-stat{
-  background:var(--card);border:1px solid var(--line);border-radius:.75rem;
-  padding:.85rem .35rem;text-align:center;box-shadow:var(--shadow);
-}
-.me-stat b{display:block;font:700 clamp(1.15rem,1rem + .6vw,1.5rem)/1 var(--mono);color:var(--zhu);}
-.me-stat span{font-size:.7rem;color:var(--ink-2);margin-top:.4rem;display:block;}
-.me-card{background:var(--card);border:1px solid var(--line);border-radius:.9rem;padding:1rem;margin-bottom:.85rem;box-shadow:var(--shadow);}
-.me-card h3{font-size:.88rem;font-weight:700;color:var(--ink);margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem;}
-.me-card h3::before{content:'';width:3px;height:.9rem;background:var(--zhu);border-radius:2px;}
-.res-links{display:flex;flex-wrap:wrap;gap:.5rem;}
-.res-links a{
-  display:inline-flex;align-items:center;gap:.3rem;padding:.5rem .75rem;background:var(--paper);color:var(--ink);
-  border-radius:.55rem;font-size:.78rem;text-decoration:none;transition:.18s var(--ease);border:1px solid transparent;
-  min-height:2.2rem;
-}
-.res-links a:hover{background:var(--zhu);color:#fff;border-color:var(--zhu);}
-.export-line{display:flex;gap:.5rem;align-items:center;margin-top:.75rem;flex-wrap:wrap;}
-.export-line select{
-  border:1px solid var(--line);border-radius:.55rem;padding:.5rem .6rem;font-size:.78rem;color:var(--ink);
-  background:#fff;font-family:var(--font);outline:none;max-width:100%;flex:1;min-width:7.5rem;min-height:2.4rem;
-}
-.export-line button{
-  border:1px solid var(--zhu);background:var(--zhu);color:#fff;border-radius:.55rem;padding:.5rem .85rem;
-  font-size:.78rem;font-weight:600;cursor:pointer;font-family:var(--font);white-space:nowrap;min-height:2.4rem;
-}
-.export-line button.ghost{background:#fff;color:var(--ink);border-color:var(--line);}
-.export-busy{display:none;align-items:center;gap:.5rem;margin-top:.6rem;font-size:.75rem;color:var(--zhu);}
-.export-busy .spin{width:.85rem;height:.85rem;border:2px solid var(--zhu-line);border-top-color:var(--zhu);border-radius:50%;animation:spin .8s linear infinite;}
-.me-note{font-size:.72rem;color:var(--ink-3);line-height:1.8;padding:0 .25rem .5rem;}
-.ver-line{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;}
-.ver-line .v{font:.75rem var(--mono);color:var(--ink-2);}
-.check-upd{
-  border:1px solid var(--zhu-line);background:var(--zhu-soft);color:var(--zhu-deep);border-radius:.5rem;
-  padding:.45rem .8rem;font-size:.75rem;font-weight:600;cursor:pointer;font-family:var(--font);white-space:nowrap;min-height:2.2rem;
-}
-.check-upd:disabled{opacity:.7;cursor:wait;}
-.check-upd.checking{background:var(--zhu);color:#fff;border-color:var(--zhu);}
-.upd-tip{font-size:.7rem;color:var(--zhu);margin-left:.4rem;}
+/* 导出下载条：横贯一行、醒目、不挤占正文（参考一行式下载布局） */
+.dl-bar{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--gold-soft),#f0e4c2);border:1px solid #e3d195;border-radius:10px;padding:9px 14px;margin-top:12px;box-shadow:var(--shadow);}
+.dl-bar .dl-ic{font-size:16px;color:#8a6d12;flex:0 0 auto;line-height:1;}
+.dl-bar .dl-title{font-size:14px;font-weight:700;color:#7a6110;white-space:nowrap;}
+.dl-bar .dl-spacer{flex:1;}
+.export-btn{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:.15s;white-space:nowrap;}
+.export-btn:hover{background:var(--navy);color:#fff;}
+.export-btn.pdf{border-color:var(--accent);color:var(--accent);}
+.export-btn.pdf:hover{background:var(--accent);color:#fff;}
+.export-btn:disabled{opacity:.5;cursor:wait;}
+.export-sel{border:1px solid #dcc888;border-radius:6px;padding:7px 10px;font-size:12px;color:#5c4a0e;background:#fff;font-family:var(--font);cursor:pointer;outline:none;max-width:150px;}
+.export-busy{display:none;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--navy);}
+.export-busy .spin{width:14px;height:14px;border:2px solid #d7e2ef;border-top-color:var(--navy);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
 
-/* ---------- 底部导航 ---------- */
-.tabbar{
-  position:fixed;left:50%;transform:translateX(-50%);
-  bottom:calc(.9rem + env(safe-area-inset-bottom));
-  z-index:50;
-  width:min(35rem, calc(100% - 1.75rem));
-  background:rgba(255,255,255,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border:1px solid var(--line);border-radius:1.1rem;box-shadow:0 8px 30px rgba(28,34,38,.16);
-  display:flex;padding:.35rem;justify-content:space-around;
-}
-.tabbar button{
-  flex:1;border:none;background:transparent;color:var(--ink-3);cursor:pointer;font-family:var(--font);
-  display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.45rem .25rem;border-radius:.75rem;
-  font-size:.7rem;transition:.2s var(--ease);position:relative;min-height:3.1rem;
-}
-.tabbar button .ti{font-size:1.25rem;line-height:1;transition:.24s var(--spring);}
-.tabbar button.active{color:var(--zhu);font-weight:700;}
-.tabbar button.active .ti{transform:translateY(-2px) scale(1.08);}
-.tabbar button.active::after{content:'';position:absolute;bottom:.15rem;width:.28rem;height:.28rem;border-radius:50%;background:var(--zhu);}
-.tabbar button:active{transform:scale(.93);}
-.tabbar .badge{
-  position:absolute;top:.2rem;right:calc(50% - 1.25rem);background:var(--zhu);color:#fff;font-size:.58rem;
-  min-width:1rem;height:1rem;border-radius:.5rem;display:none;align-items:center;justify-content:center;padding:0 .2rem;
-}
-.tabbar .badge.show{display:flex;}
+/* 分页（上下各一条） */
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:6px 0 18px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:var(--shadow);}
+.pager.top{margin:0 0 16px;}
+.pager:empty{display:none;}
+.pager button{border:1px solid var(--line);background:#fff;color:var(--navy);min-width:38px;height:38px;padding:0 10px;border-radius:7px;font-size:13px;font-family:var(--font);cursor:pointer;transition:.15s;}
+.pager button:hover:not(:disabled){background:var(--navy);color:#fff;border-color:var(--navy);}
+.pager button.active{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700;}
+.pager button:disabled{opacity:.4;cursor:not-allowed;}
+.pager .pg-info{font-size:12px;color:var(--ink-2);margin-left:10px;white-space:nowrap;}
+.pager .pg-jump{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-2);margin-left:8px;}
+.pager .pg-jump input{width:44px;height:38px;border:1px solid var(--line);border-radius:7px;text-align:center;font-size:13px;color:var(--ink);outline:none;font-family:var(--font);}
 
-/* ---------- 夸克式多选悬浮操作栏 ---------- */
-.multi-bar{
-  position:fixed;left:50%;transform:translateX(-50%) translateY(140%);
-  bottom:calc(5.7rem + env(safe-area-inset-bottom));
-  z-index:60;width:min(35rem,calc(100% - 1.75rem));
-  background:rgba(255,255,255,.98);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border:1px solid var(--line);border-radius:1.05rem;box-shadow:0 10px 34px rgba(28,34,38,.22);
-  display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;
-  opacity:0;pointer-events:none;transition:transform .34s var(--spring),opacity .22s ease;
-}
-.multi-bar.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto;}
-.mb-count{flex:1;min-width:0;font-size:.82rem;color:var(--ink);font-weight:700;padding-left:.35rem;}
-.mb-count b{color:var(--zhu);font-size:1rem;}
-.mb-btn{
-  border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:.7rem;
-  padding:.5rem .6rem;font-size:.76rem;font-weight:700;cursor:pointer;font-family:var(--font);
-  display:flex;flex-direction:column;align-items:center;gap:.12rem;min-width:2.9rem;min-height:2.85rem;
-  justify-content:center;transition:.2s var(--ease);
-}
-.mb-btn:active{transform:scale(.93);}
-.mb-btn .mi{font-size:1.05rem;line-height:1;}
-.mb-btn.on{color:var(--zhu);border-color:var(--zhu);}
-.mb-dl{background:var(--zhu);color:#fff;border-color:var(--zhu);}
-@media(max-width:47.99rem){
-  .multi-bar{bottom:calc(5.3rem + env(safe-area-inset-bottom));gap:.35rem;padding:.5rem .55rem;}
-  .mb-btn{min-width:2.6rem;padding:.45rem .4rem;}
-}
+/* 底注 */
+.foot{text-align:center;padding:30px 20px 44px;color:#98a1ab;font-size:12px;line-height:1.8;}
+.foot b{color:var(--ink-2);}
+.foot .ver{margin-top:8px;color:#b0b8c2;}
+.check-update{margin-left:8px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer;font-family:var(--font);}
+.check-update:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
+.check-update:disabled{opacity:.6;cursor:wait;}
+.res-box{max-width:680px;margin:0 auto 20px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow);}
+.res-title{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px;}
+.res-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+.res-links a{display:inline-block;padding:7px 13px;background:var(--navy);color:#fff;border-radius:999px;font-size:12px;text-decoration:none;white-space:nowrap;}
+.res-links a:hover{opacity:.85;}
+@media(max-width:560px){.res-links a{font-size:11px;padding:6px 10px;}}
+.upd-tip{margin-left:6px;color:var(--accent);font-weight:600;}
 
-/* ---------- toast / 弹窗覆盖 ---------- */
-@keyframes toastIn{from{opacity:0;transform:translate(-50%,.9rem) scale(.95);}to{opacity:1;transform:translate(-50%,0) scale(1);}}
-@keyframes toastOut{from{opacity:1;transform:translate(-50%,0);}to{opacity:0;transform:translate(-50%,.5rem);}}
-.fada-toast{
-  position:fixed;left:50%;bottom:calc(6.2rem + env(safe-area-inset-bottom));transform:translateX(-50%);
-  z-index:20000;background:rgba(28,34,38,.94);color:#fff;padding:.7rem 1.25rem;border-radius:.65rem;
-  font-size:.83rem;box-shadow:0 8px 28px rgba(0,0,0,.24);
-  animation:toastIn .28s var(--spring) both;pointer-events:none;max-width:85vw;text-align:center;
+@media(max-width:720px){
+  .top-inner{flex-direction:column;align-items:flex-start;}
+  .stats{gap:26px;width:100%;justify-content:space-between;}
+  .stat b{font-size:26px;}
+  .brand h1{font-size:21px;}
+  .brand p{font-size:12px;}
+  .flabel{min-width:auto;width:100%;}
+  .qa-q{font-size:17px;}
+  .search .sbtn{padding:11px 16px;}
+  .search input{font-size:14px;}
+  .result-bar{gap:10px;}
+  .dl-bar{gap:8px;padding:10px 12px;}
+  .dl-bar .dl-title{font-size:13px;}
+  .export-sel{max-width:150px;padding:8px 8px;font-size:12px;flex:1;}
+  .export-btn{padding:8px 16px;font-size:13px;}
+  .filter-row{gap:10px;}
+  .mode-tabs button{padding:7px 12px;font-size:13px;}
+  .qa-head{padding:18px 16px;}
+  .qa-body{padding:0 16px 20px;}
+  .qa-num{margin-left:0;}
+  .pager .pg-info{width:100%;text-align:center;margin:4px 0 0;}
+  .pager .pg-jump{margin-left:0;}
+  .pager button{min-width:36px;padding:0 8px;}
 }
-.fada-toast.out{animation:toastOut .2s ease both;}
-@keyframes starPop{0%{transform:scale(1);}45%{transform:scale(1.32) rotate(-8deg);}100%{transform:scale(1) rotate(0);}}
-@keyframes cardIn{from{opacity:0;transform:translateY(.9rem) scale(.99);}to{opacity:1;transform:none;}}
-.qcard:nth-child(1){animation-delay:.02s}.qcard:nth-child(2){animation-delay:.05s}
-.qcard:nth-child(3){animation-delay:.08s}.qcard:nth-child(4){animation-delay:.11s}
-.qcard:nth-child(5){animation-delay:.14s}.qcard:nth-child(n+6){animation-delay:.17s}
-
-mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
-
-/* 覆盖 export.js / version.js 注入的蓝色系弹窗为朱印风格 */
-#expDialog,#updDialog{animation:maskIn .18s ease both !important;}
-@keyframes maskIn{from{opacity:0;}to{opacity:1;}}
-#expDialog>div,#updDialog>div{animation:popIn .26s var(--ease) both !important;border-radius:1rem !important;}
-@keyframes popIn{from{opacity:0;transform:translateY(.75rem) scale(.97);}to{opacity:1;transform:none;}}
-#updNow,#expGoPdf,#expGoMd,#expOpen{background:var(--zhu) !important;color:#fff !important;border-radius:.55rem !important;}
-#expBar,#updBar{background-image:linear-gradient(90deg,#8C211E,#B2302C,#C95049) !important;}
-
-/* ---------- 少量结构兜底（不改字号，字号全由根 rem 流体控制） ---------- */
-/* 极窄屏(≤320px)：chips 与搜索按钮再收紧，避免溢出 */
-@media(max-width:22rem){
-  .hdr-stats{gap:.6rem;}
-  .search .go{padding:.55rem .7rem;}
-  .dim-switch button{padding:.4rem .5rem;font-size:.72rem;}
-}
-/* 触摸设备：保证点击目标 ≥44px */
-@media(pointer:coarse){
-  .chip,.disc-chip,.qexpand,.more-btn,.check-upd{min-height:2.75rem;}
-  .tabbar button{min-height:3.2rem;}
-}
-/* 横屏矮屏：压缩顶部与底部占位，content 不受影响 */
-@media(max-height:26rem) and (orientation:landscape){
-  .hdr{padding-top:calc(env(safe-area-inset-top) + .4rem);padding-bottom:.4rem;}
-  body{padding-bottom:calc(3.8rem + env(safe-area-inset-bottom));}
-  .fada-toast{bottom:calc(4.5rem + env(safe-area-inset-bottom));}
-}
-/* ============ 下载可见性 + 苹果 HIG Tab 补充样式 ============ */
-/* 搜索栏常驻下载入口（toolbar，非隐藏） */
-.search .dl-quick{
-  flex:0 0 auto;border:1px solid var(--zhu-line);background:var(--zhu-soft);color:var(--zhu-deep);
-  border-radius:.55rem;padding:.6rem .8rem;font-size:.85rem;font-weight:700;cursor:pointer;
-  font-family:var(--font);white-space:nowrap;min-height:2.5rem;display:inline-flex;align-items:center;gap:.25rem;
-}
-.search .dl-quick:hover{background:var(--zhu);color:#fff;border-color:var(--zhu);}
-
-/* 下载工具栏：浏览/收藏/检索结果顶部，常驻可见 */
-.dl-toolbar{
-  display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
-  margin:.6rem .85rem .1rem;padding:.5rem .7rem;
-  background:var(--card);border:1px solid var(--line);border-radius:.7rem;box-shadow:var(--shadow);
-}
-.dt-label{font-size:.78rem;color:var(--ink-2);font-weight:600;flex:1;min-width:6rem;}
-.dt-btn{
-  border:1px solid var(--zhu);background:var(--zhu);color:#fff;border-radius:.5rem;
-  padding:.4rem .7rem;font-size:.75rem;font-weight:600;cursor:pointer;font-family:var(--font);
-  white-space:nowrap;min-height:2.1rem;
-}
-.dt-btn.ghost{background:#fff;color:var(--zhu);border-color:var(--zhu-line);}
-.dt-btn.ghost:hover{background:var(--zhu-soft);}
-.dt-btn:disabled{opacity:.42;cursor:not-allowed;}
-.dt-check{display:inline-flex;align-items:center;gap:.35rem;font-size:.78rem;color:var(--ink-2);cursor:pointer;font-weight:600;}
-.dt-check input{width:1rem;height:1rem;accent-color:var(--zhu);cursor:pointer;}
-.dt-count{font:.72rem var(--mono);color:var(--zhu-deep);white-space:nowrap;}
-.dt-kw{
-  border:1px solid var(--gold);background:var(--gold-soft);color:#7a5c1f;border-radius:.5rem;
-  padding:.4rem .7rem;font-size:.75rem;font-weight:600;cursor:pointer;font-family:var(--font);
-  white-space:nowrap;min-height:2.1rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;
-}
-.dt-kw:hover{background:var(--gold);color:#fff;}
-/* 检索结果下载条 */
-.search-dlbar{margin:.55rem .85rem .1rem;}
-@media(max-width:30rem){
-  .search-dlbar{gap:.4rem;padding:.45rem .6rem;}
-  .search-dlbar .dt-check span{font-size:.72rem;}
-  .search-dlbar .dt-btn{padding:.35rem .55rem;font-size:.72rem;}
-}
-
-/* 卡片勾选框（检索结果全选用） */
-.qcheck{flex:0 0 auto;display:inline-flex;align-items:center;cursor:pointer;}
-.qcheck input{width:1.05rem;height:1.05rem;accent-color:var(--zhu);cursor:pointer;}
-
-/* 下载中心：提示文字 */
-.dl-primary .dl-hint{font-size:.78rem;color:var(--ink-2);margin:-.35rem 0 .8rem;line-height:1.6;}
-.export-line button:disabled{opacity:.42;cursor:not-allowed;}
-.exp-preview{
-  font-size:.75rem;color:var(--zhu-deep);background:var(--zhu-soft);
-  border:1px solid var(--zhu-line);border-radius:.5rem;padding:.4rem .6rem;margin-top:.55rem;
-  font-family:var(--mono);
-}
-
-/* ===== 统一下载工作区（唯一问答下载入口） ===== */
-.dl-workbench{
-  margin:.75rem .85rem;padding:.9rem;border-radius:.85rem;
-  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);
-}
-.dw-head h3{margin:0;font-size:1.05rem;color:var(--zhu-deep);}
-.dw-hint{margin:.25rem 0 .9rem;font-size:.76rem;color:var(--ink-2);line-height:1.6;}
-.dw-step{display:flex;align-items:center;gap:.45rem;font-size:.82rem;font-weight:700;color:var(--ink);margin:.5rem 0 .55rem;}
-.dw-num{
-  flex:0 0 auto;width:1.35rem;height:1.35rem;border-radius:50%;
-  background:var(--zhu);color:#fff;font-size:.75rem;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-.dw-tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.55rem;}
-.dw-tabs button{
-  flex:1 1 auto;min-width:4.2rem;min-height:2.4rem;
-  border:1px solid var(--zhu-line);background:var(--zhu-soft);color:var(--zhu-deep);
-  border-radius:.5rem;font-size:.8rem;font-weight:600;cursor:pointer;font-family:var(--font);
-}
-.dw-tabs button.active{background:var(--zhu);color:#fff !important;border-color:var(--zhu);}
-.dw-ctrl{margin-bottom:.55rem;}
-.dw-ctrl select,.dw-ctrl input{
-  width:100%;min-height:2.5rem;padding:.45rem .6rem;font-size:.85rem;
-  border:1px solid var(--line);border-radius:.5rem;background:var(--paper);
-  color:var(--ink);font-family:var(--font);
-}
-.dw-ctrl#dlCtrlKw{display:flex;gap:.45rem;}
-.dw-ctrl#dlCtrlKw input{flex:1;}
-.dw-ctrl#dlCtrlKw button{
-  flex:0 0 auto;min-height:2.5rem;padding:.45rem .9rem;
-  border:1px solid var(--zhu);background:var(--zhu);color:#fff;
-  border-radius:.5rem;font-size:.82rem;font-weight:600;cursor:pointer;font-family:var(--font);
-}
-.dw-count{
-  font:.75rem var(--mono);color:var(--zhu-deep);background:var(--zhu-soft);
-  border:1px solid var(--zhu-line);border-radius:.45rem;padding:.35rem .6rem;
-  display:inline-block;margin-bottom:.3rem;
-}
-.dl-pickbar{
-  display:flex;align-items:center;justify-content:space-between;gap:.5rem;
-  padding:.5rem .1rem .6rem;border-bottom:1px dashed var(--line);margin-bottom:.55rem;
-}
-.dl-feed{padding:0;gap:.65rem;}
-.dl-feed .qcard{margin:0;}
-.dl-pager{display:flex;align-items:center;justify-content:center;gap:.6rem;padding:.8rem 0 .3rem;flex-wrap:wrap;}
-.dl-pager .pg{
-  min-height:2.2rem;padding:.35rem .75rem;border:1px solid var(--zhu-line);
-  background:var(--card);color:var(--zhu-deep);border-radius:.5rem;
-  font-size:.78rem;font-weight:600;cursor:pointer;font-family:var(--font);
-}
-.dl-pager .pg.disabled{opacity:.4;cursor:not-allowed;}
-.dl-pager .pg-info{font:.76rem var(--mono);color:var(--ink-2);}
-.dl-actionbar{
-  position:sticky;bottom:calc(6.5rem + env(safe-area-inset-bottom));z-index:5;
-  display:flex;align-items:center;justify-content:space-between;gap:.6rem;
-  margin-top:.7rem;padding:.65rem .8rem;border-radius:.7rem;
-  background:var(--zhu-deep);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.18);
-}
-.ab-info{display:flex;flex-direction:column;gap:.1rem;min-width:0;}
-.ab-info b{font-size:.9rem;}
-.ab-info span{font-size:.7rem;opacity:.82;}
-.ab-btns{display:flex;gap:.45rem;flex:0 0 auto;}
-.ab-btns .dt-btn{background:#fff;color:var(--zhu-deep);border-color:#fff;}
-.ab-btns .dt-btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);}
-.ab-btns .dt-btn:disabled{opacity:.45;}
-@media(max-width:30rem){
-  .dw-tabs button{min-width:3.6rem;font-size:.76rem;}
-  .ab-info b{font-size:.82rem;}
-  .ab-info span{font-size:.66rem;}
-}
-
-/* 全局页脚 */
-.foot{
-  text-align:center;padding:1.2rem 1.1rem 1.4rem;color:var(--ink-3);
-  font-size:.68rem;line-height:1.8;border-top:1px solid var(--line);background:var(--paper);
-}
-
-/* Tab 图标用 SVG，填充跟随状态（SF Symbols 风格） */
-.tabbar .ti svg{width:1.3rem;height:1.3rem;display:block;fill:var(--ink-3);stroke:var(--ink-3);}
-.tabbar button.active .ti svg{fill:var(--zhu);stroke:var(--zhu);}
-.tabbar button[data-view="home"] .ti svg,
-.tabbar button[data-view="upd"] .ti svg,
-.tabbar button[data-view="set"] .ti svg{fill:none;}
-
-/* 窄屏：搜索栏下载按钮与下载工具栏再收紧 */
-@media(max-width:26rem){
-  .search .dl-quick{font-size:.78rem;padding:.55rem .55rem;}
-  .dt-btn,.dt-kw{font-size:.7rem;padding:.38rem .5rem;}
-  .dt-label{min-width:100%;}
-}
-
-/* 减弱动效无障碍 */
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;
-    transition-duration:.01ms !important;scroll-behavior:auto !important;}
-}
-
-/* ===== 信息架构：首页 / 分类 / 更新 / 设置 ===== */
-.home-top{padding:.9rem .85rem .2rem;}
-.home-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr));gap:.7rem;margin:.1rem 0 1.25rem;}
-.quick-item{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;
-  padding:1rem .5rem;background:var(--card);border:1px solid var(--line);border-radius:.9rem;
-  box-shadow:var(--shadow);cursor:pointer;transition:.22s var(--spring);min-height:5.5rem;
-}
-.quick-item:hover{transform:translateY(-3px);border-color:var(--zhu-line);box-shadow:var(--shadow-up);}
-.quick-item:active{transform:scale(.97);}
-.quick-item .qi{
-  width:2.35rem;height:2.35rem;border-radius:.7rem;background:var(--zhu-soft);color:var(--zhu);
-  display:flex;align-items:center;justify-content:center;font-size:1.2rem;
-}
-.quick-item b{font-size:.82rem;color:var(--ink);}
-.home-sec{margin-bottom:1.25rem;}
-.home-sec>.disc-title{padding:0 .1rem .6rem;}
-.home-feed{grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));padding:0;gap:.8rem;}
-
-.upd-wrap,.set-wrap{width:min(100%,64rem);margin:0 auto;padding:1rem .85rem 1.5rem;}
-.upd-card,.set-card{
-  background:var(--card);border:1px solid var(--line);border-radius:.9rem;
-  padding:1rem;margin-bottom:.85rem;box-shadow:var(--shadow);
-}
-.upd-card h3,.set-card h3{
-  font-size:.9rem;font-weight:700;color:var(--ink);margin-bottom:.7rem;
-  display:flex;align-items:center;gap:.5rem;
-}
-.upd-card h3::before,.set-card h3::before{content:'';width:3px;height:.9rem;background:var(--zhu);border-radius:2px;}
-.upd-card p,.set-card p{font-size:.78rem;color:var(--ink-2);line-height:1.7;}
-.upd-btnrow{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.75rem;}
-.upd-btn{
-  border:1px solid var(--zhu-line);background:var(--zhu-soft);color:var(--zhu-deep);
-  border-radius:.55rem;padding:.55rem .9rem;font-size:.8rem;cursor:pointer;min-height:2.6rem;
-}
-.upd-btn:hover{background:var(--zhu);color:#fff;}
-.upd-btn:disabled{opacity:.6;cursor:wait;}
-.upd-hint{font-size:.75rem;color:var(--zhu-deep);margin-left:.6rem;}
-.seg-group{display:flex;gap:.4rem;flex-wrap:wrap;}
-.seg-group button{
-  border:1px solid var(--line);background:var(--paper);color:var(--ink-2);
-  border-radius:.5rem;padding:.5rem .85rem;font-size:.8rem;cursor:pointer;min-height:2.6rem;
-}
-.seg-group button.on{background:var(--zhu);border-color:var(--zhu);color:#fff;font-weight:700;}
-.set-row{
-  display:flex;align-items:center;justify-content:space-between;gap:1rem;
-  padding:.7rem 0;border-bottom:1px solid var(--line-soft);
-}
-.set-row:last-child{border-bottom:0;}
-.set-row>div{min-width:0;}
-.set-row b{display:block;font-size:.85rem;color:var(--ink);}
-.set-row small{display:block;font-size:.72rem;color:var(--ink-3);margin-top:.25rem;line-height:1.5;}
-.sw{position:relative;width:2.9rem;height:1.65rem;flex:0 0 auto;}
-.sw input{opacity:0;width:0;height:0;position:absolute;}
-.sw span{position:absolute;inset:0;background:#D5D9E0;border-radius:1rem;cursor:pointer;transition:.25s;}
-.sw span::after{
-  content:'';position:absolute;width:1.25rem;height:1.25rem;left:.2rem;top:.2rem;
-  background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.25s;
-}
-.sw input:checked+span{background:var(--zhu);}
-.sw input:checked+span::after{transform:translateX(1.25rem);}
-.sub-head{
-  display:flex;align-items:center;justify-content:space-between;gap:1rem;
-  padding:.85rem 1rem;border-bottom:1px solid var(--line);background:var(--card);
-}
-.sub-head b{font-size:1rem;color:var(--ink);}
-.sub-head button{
-  border:0;background:var(--zhu-soft);color:var(--zhu-deep);
-  border-radius:.5rem;padding:.45rem .8rem;font-size:.78rem;cursor:pointer;min-height:2.4rem;
-}
-
-/* ===== PRD 补齐：阅读主题 / 检索排序 / 继续阅读 / 同步时间 ===== */
-/* 夜间/护眼主题：仅覆盖颜色变量，结构不变 */
-html[data-theme="eye"]{
-  --paper:#F2EAD8; --card:#FBF6E9; --line:#E0D5BC; --line-soft:#EAE1CC;
-  --ink:#3A3428; --ink-2:#6B624E; --ink-3:#9E947E;
-  --zhu:#8A6D3B; --zhu-deep:#6E5528; --zhu-soft:#EFE4CC; --zhu-line:#D6C49C;
-}
-html[data-theme="night"]{
-  --paper:#16181C; --card:#1E2126; --line:#333840; --line-soft:#282C33;
-  --ink:#E8EAED; --ink-2:#A8AFBA; --ink-3:#767F8C;
-  --zhu:#5FA8FF; --zhu-deep:#8CC2FF; --zhu-soft:#1C2B3D; --zhu-line:#33557D;
-  --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);
-}
-html[data-theme="night"] .qanswer{color:#CBD1D9;}
-html[data-theme="night"] .qcard{box-shadow:none;}
-.upd-card,.set-card,.dl-workbench{transition:background .25s,border-color .25s;}
-
-/* 检索结果排序条 */
-.sort-bar{
-  display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;
-  padding:.7rem .85rem 0;font-size:.78rem;color:var(--ink-2);
-}
-.sort-bar .sb-label{color:var(--ink-3);margin-right:.15rem;}
-.sort-bar button{
-  border:1px solid var(--line);background:var(--card);color:var(--ink-2);
-  border-radius:.5rem;padding:.42rem .72rem;font-size:.78rem;cursor:pointer;min-height:2.4rem;
-}
-.sort-bar button.on{background:var(--zhu);border-color:var(--zhu);color:#fff;font-weight:700;}
-
-/* 继续阅读条 */
-.resume-bar{
-  display:flex;align-items:center;gap:.7rem;margin:0 .85rem .9rem;padding:.8rem .9rem;
-  background:var(--zhu-soft);border:1px solid var(--zhu-line);border-radius:.8rem;
-}
-.resume-bar .rb-ic{
-  width:2rem;height:2rem;flex:0 0 auto;border-radius:.6rem;background:var(--zhu);
-  color:#fff;display:flex;align-items:center;justify-content:center;font-size:1rem;
-}
-.resume-bar .rb-txt{flex:1;min-width:0;}
-.resume-bar .rb-txt b{display:block;font-size:.84rem;color:var(--zhu-deep);}
-.resume-bar .rb-txt small{display:block;font-size:.72rem;color:var(--ink-2);margin-top:.15rem;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.resume-bar .rb-go{
-  border:0;background:var(--zhu);color:#fff;border-radius:.5rem;
-  padding:.5rem .8rem;font-size:.78rem;cursor:pointer;min-height:2.5rem;flex:0 0 auto;
-}
-/* 同步时间 */
-.sync-time{font-size:.72rem;color:var(--ink-3);margin-top:.55rem;}
 </style>
 </head>
 <body>
 
-<div class="shell">
-
-  <!-- 顶部品牌 -->
-  <header class="hdr">
-    <div class="hdr-in">
-      <div class="brand">
-        <svg width="42" height="42" viewBox="0 0 48 48" aria-label="法" role="img" style="flex:0 0 auto">
-          <rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#0A84FF" stroke="#0060C0" stroke-width="1"/>
-          <rect x="5" y="5" width="38" height="38" rx="8" fill="none" stroke="#EAF4FF" stroke-width="1" opacity=".6"/>
-          <text x="24" y="34" font-size="27" font-weight="700" fill="#FFFFFF" text-anchor="middle" font-family="'Songti SC','STSong','SimSun',serif">法</text>
-        </svg>
-        <div style="min-width:0">
-          <h1>法答网精选答问</h1>
-          <p>最高人民法院 · 全量收录 · 按批次与部门法检索</p>
-        </div>
-      </div>
-      <div class="hdr-stats">
-        <div class="hdr-stat"><b id="statQa">—</b><span>问答</span></div>
-        <div class="hdr-stat"><b id="statBatch">—</b><span>批次</span></div>
+<div class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <div class="brand-mark">法</div>
+      <div>
+        <h1>法答网精选答问知识库</h1>
+        <p>最高人民法院「法答网精选答问」全量收录 · 按批次与部门法浏览 · 支持全文检索</p>
       </div>
     </div>
-  </header>
-
-  <!-- 全局搜索 -->
-  <div class="search-zone">
-    <div class="search-wrap">
-      <div class="search">
-        <span class="s-ic">⌕</span>
-        <input id="kw" type="text" placeholder="搜索问题、部门法、关键词…" autocomplete="off">
-        <button class="clear" id="clearBtn" title="清空">×</button>
-        <button class="go" id="searchBtn">检索</button>
-      </div>
+    <div class="stats">
+      <div class="stat"><b id="statBatch">—</b><span>批次</span></div>
+      <div class="stat"><b id="statQa">—</b><span>问答</span></div>
+      <div class="stat"><b id="statTopic">—</b><span>部门法</span></div>
     </div>
-    <!-- update.js 会把内容更新状态条注入到 .search-wrap 之后 -->
   </div>
-
-  <main class="views">
-
-    <!-- ===== 首页：搜索 / 最近更新 / 最近更文 / 快捷入口 ===== -->
-    <section class="view active" id="view-home">
-      <div class="home-top" id="homeTop">
-        <!-- 发现：最近搜索 + 热门部门法 -->
-        <div class="discover" id="discover">
-          <div class="disc-block" id="histBlock" style="display:none">
-            <div class="disc-title"><span>最近搜索</span><button class="clr" id="histClear">清空</button></div>
-            <div class="chip-cloud" id="histChips"></div>
-          </div>
-          <div class="disc-block">
-            <div class="disc-title"><span>热门部门法</span></div>
-            <div class="chip-cloud" id="hotChips"></div>
-          </div>
-        </div>
-        <!-- 快捷入口宫格 -->
-        <div class="home-quick">
-          <button class="quick-item" data-goto="cate"><span class="qi">▦</span><b>分类浏览</b></button>
-          <button class="quick-item" data-goto="upd"><span class="qi">↻</span><b>更新中心</b></button>
-          <button class="quick-item" data-goto="fav"><span class="qi">☆</span><b>我的收藏</b></button>
-          <button class="quick-item" data-goto="upd"><span class="qi">Aa</span><b>字号行距</b></button>
-        </div>
-        <!-- 最近更文 -->
-        <div class="home-sec" id="homeRecentSec">
-          <div class="disc-title"><span>最近更文</span><button class="clr" data-goto="cate">查看全部 ›</button></div>
-          <div class="feed home-feed" id="feed-recent"></div>
-        </div>
-      </div>
-
-      <!-- 继续阅读（PRD：阅读位置记忆） -->
-      <div class="resume-bar" id="resumeBar" style="display:none">
-        <span class="rb-ic">↩</span>
-        <div class="rb-txt"><b>继续阅读</b><small id="resumeMeta"></small></div>
-        <button class="rb-go" id="resumeGo">继续</button>
-      </div>
-
-      <!-- 搜索结果（命中时显示，带勾选下载） -->
-      <div class="sort-bar" id="sortBar" style="display:none">
-        <span class="sb-label">排序</span>
-        <button data-sort="default" class="on">默认</button>
-        <button data-sort="new">批次新→旧</button>
-        <button data-sort="old">批次旧→新</button>
-        <button data-sort="relevant">相关度</button>
-      </div>
-      <div class="dl-toolbar search-dlbar" id="searchDlBar" style="display:none">
-        <label class="dt-check"><input type="checkbox" id="searchSelAll"><span>全选本检索结果</span></label>
-        <span class="dt-count" id="searchSelCount">已勾 0 条</span>
-        <button class="dt-btn" id="searchDlPdf" disabled>⬇ PDF</button>
-        <button class="dt-btn ghost" id="searchDlMd" disabled>⬇ MD</button>
-      </div>
-      <div class="feed" id="feed-search" style="display:none"></div>
-      <div class="more-box" id="more-search"></div>
-    </section>
-
-    <!-- ===== 分类：三栏阅读器（目录 / 正文 / 关键词） ===== -->
-    <section class="view" id="view-cate">
-      <div class="reader">
-        <aside class="reader-nav">
-          <div class="rn-head"><span class="rn-mark"></span>目录</div>
-          <div class="chips-bar">
-            <div class="dim-switch" id="dimSwitch">
-              <button id="dimBatch" class="active">按批次</button>
-              <button id="dimTopic">按部门法</button>
-            </div>
-            <div class="chips" id="chips"></div>
-          </div>
-        </aside>
-        <div class="reader-main">
-          <div class="feed" id="feed-browse"></div>
-          <div class="more-box" id="more-browse"></div>
-        </div>
-        <aside class="reader-side">
-          <div class="rs-block">
-            <div class="rs-title">关于知识库</div>
-            <p class="rs-desc">最高人民法院法答网精选答问，按批次与部门法整理。当前收录 <b id="rsQa">—</b> 条问答。</p>
-          </div>
-          <div class="rs-block">
-            <div class="rs-title">热门部门法</div>
-            <div class="chip-cloud" id="rsTopics"></div>
-          </div>
-          <div class="rs-block rs-stat">
-            <div class="me-stat"><b id="rsBatch">—</b><span>批次</span></div>
-            <div class="me-stat"><b id="rsTopic">—</b><span>部门法</span></div>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ===== 更新：目录 / 在线同步 / 版本检查 / 勾选下载 / 字号行距 ===== -->
-    <section class="view" id="view-upd">
-      <div class="upd-wrap">
-        <div class="upd-card">
-          <h3>目录</h3>
-          <p>点选批次，进入分类页按目录阅读。</p>
-          <div class="chip-cloud" id="updDir" style="margin-top:.7rem"></div>
-        </div>
-        <div class="upd-card">
-          <h3>在线内容同步</h3>
-          <p>增量同步法答网官网最新答问批次。</p>
-          <div class="upd-btnrow">
-            <button class="upd-btn" id="syncOnlineBtn">↻ 检查官网更新</button>
-            <span class="upd-hint" id="syncOnlineHint"></span>
-          </div>
-          <div class="sync-time" id="syncTime">最近同步：—</div>
-        </div>
-        <div class="upd-card">
-          <h3>版本更新检查</h3>
-          <p>检查并安装最新版 Android App。</p>
-          <div class="upd-btnrow">
-            <button class="upd-btn" id="checkUpd">⟳ 检查版本更新</button>
-            <span class="upd-hint" id="updTip"></span>
-          </div>
-          <span class="upd-tip" id="appVer" style="display:block;margin-top:.6rem">版本 v1.3.7</span>
-        </div>
-        <div class="upd-card">
-          <h3>字号与行距</h3>
-          <p>调整答疑正文的阅读字号。</p>
-          <div class="seg-group" id="fontSizeGroup" style="margin-top:.7rem">
-            <button data-fs="0">小</button><button data-fs="1">标准</button><button data-fs="2">大</button><button data-fs="3">特大</button>
-          </div>
-          <p style="margin-top:.7rem">调整正文行距。</p>
-          <div class="seg-group" id="lineHeightGroup" style="margin-top:.5rem">
-            <button data-lh="0">紧凑</button><button data-lh="1">标准</button><button data-lh="2">宽松</button>
-          </div>
-          <p style="margin-top:.7rem">阅读主题。</p>
-          <div class="seg-group" id="themeGroup" style="margin-top:.5rem">
-            <button data-theme="light">浅色</button><button data-theme="eye">护眼</button><button data-theme="night">夜间</button>
-          </div>
-        </div>
-
-        <!-- 勾选下载工作区（唯一批量下载入口） -->
-        <div class="dl-workbench">
-          <div class="dw-head">
-            <h3>勾选下载</h3>
-            <p class="dw-hint">选择范围 → 勾选问答 → 一键打包为 PDF / Markdown</p>
-          </div>
-          <div class="dw-step"><span class="dw-num">1</span> 选择下载范围</div>
-          <div class="dw-filter">
-            <div class="dw-tabs" id="dlModeTabs">
-              <button data-mode="all" class="active">全部</button>
-              <button data-mode="batch">按批次</button>
-              <button data-mode="topic">按主题</button>
-              <button data-mode="kw">按关键词</button>
-            </div>
-            <div class="dw-ctrl" id="dlCtrlBatch" style="display:none">
-              <select id="dlBatchSel" aria-label="选择批次"></select>
-            </div>
-            <div class="dw-ctrl" id="dlCtrlTopic" style="display:none">
-              <select id="dlTopicSel" aria-label="选择主题"></select>
-            </div>
-            <div class="dw-ctrl" id="dlCtrlKw" style="display:none">
-              <input type="text" id="dlKw" placeholder="输入关键词，如 劳动合同" autocomplete="off">
-              <button id="dlKwGo">筛选</button>
-            </div>
-          </div>
-          <div class="dw-count" id="dlCount">筛选结果 — 条</div>
-          <div class="dw-step"><span class="dw-num">2</span> 勾选要下载的问答</div>
-          <div class="dl-pickbar">
-            <label class="dt-check"><input type="checkbox" id="dlSelectAll"><span>全选当前筛选结果</span></label>
-            <span class="dt-count" id="dlSelCount">已勾 0 条</span>
-          </div>
-          <div class="feed dl-feed" id="feed-dl"></div>
-          <div class="dl-pager" id="dlPager"></div>
-          <div class="dl-actionbar" id="dlActionBar">
-            <div class="ab-info"><b id="dlFinalCount">已选 0 条</b><span id="dlFinalHint">勾选后可打包下载</span></div>
-            <div class="ab-btns">
-              <button class="dt-btn" id="dlGoPdf" disabled>⬇ PDF</button>
-              <button class="dt-btn ghost" id="dlGoMd" disabled>⬇ MD</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 设置：自动更新 / 下载网络策略 / 缓存管理 / 关于版本 ===== -->
-    <section class="view" id="view-set">
-      <div class="set-wrap">
-        <div class="set-card">
-          <h3>自动更新</h3>
-          <div class="set-row">
-            <div><b>启动时自动检查版本</b><small>打开应用时静默检查是否有新版本</small></div>
-            <label class="sw"><input type="checkbox" id="setAutoSync"><span></span></label>
-          </div>
-        </div>
-        <div class="set-card">
-          <h3>下载网络策略</h3>
-          <div class="set-row">
-            <div><b>大文件下载提示</b><small>导出超过 50 条时提示确认（网页端）</small></div>
-            <label class="sw"><input type="checkbox" id="setWifiOnly"><span></span></label>
-          </div>
-        </div>
-        <div class="set-card">
-          <h3>缓存管理</h3>
-          <div class="set-row">
-            <div><b>搜索历史</b><small>当前 <span id="setHistN">0</span> 条</small></div>
-            <button class="upd-btn" id="clearHistBtn">清空</button>
-          </div>
-          <div class="set-row">
-            <div><b>我的收藏</b><small>当前 <span id="setFavN">0</span> 条</small></div>
-            <button class="upd-btn" id="clearFavBtn">清空</button>
-          </div>
-        </div>
-        <div class="set-card">
-          <h3>关于版本</h3>
-          <div class="set-row"><div><b id="setVer">版本 v1.3.7</b><small>数据来源：最高人民法院官网 · 法答网精选答问</small></div></div>
-          <p style="margin-top:.6rem">本知识库为学习研究整理，答疑意见著作权归最高人民法院及答疑专家所有；以官网原文为准。</p>
-          <div class="me-grid" style="margin-top:.9rem">
-            <div class="me-stat"><b id="meQa">—</b><span>问答总数</span></div>
-            <div class="me-stat"><b id="meBatch">—</b><span>批次</span></div>
-            <div class="me-stat"><b id="meTopic">—</b><span>部门法</span></div>
-          </div>
-        </div>
-        <div class="set-card">
-          <h3>成品下载</h3>
-          <div class="res-links">
-            <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E5%85%A8%E9%87%8F_182%E6%9D%A1_2026-12-18.pdf" download>📕 全量 PDF</a>
-            <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E5%85%A8%E9%87%8F_182%E6%9D%A1_2026-12-18.md" download>📄 全量 Markdown</a>
-            <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E6%9C%80%E6%96%B0%E7%89%88.apk" download>📱 安卓 App</a>
-            <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_%E4%BA%8C%E7%BB%B4%E7%A0%81%E5%AE%A3%E4%BC%A0%E5%9B%BE.png" download>🔳 宣传二维码</a>
-            <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_%E7%BD%91%E9%A1%B5%E7%89%88%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" download>📖 使用说明</a>
-            <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_PRD%E5%AF%B9%E9%BD%90%E8%AF%B4%E6%98%8E.md" download>📋 PRD 对齐说明</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 收藏（从首页入口进入） ===== -->
-    <section class="view" id="view-fav">
-      <div class="sub-head"><b>我的收藏</b><button data-goto="home">‹ 返回首页</button></div>
-      <div class="feed" id="feed-fav"></div>
-      <div class="more-box" id="more-fav"></div>
-    </section>
-
-  </main>
-
-  <footer class="foot">
-    数据来源：最高人民法院官网 · 法答网精选答问<br>
-    本知识库为学习研究整理，答疑意见著作权归最高人民法院及答疑专家所有；以官网原文为准。
-  </footer>
 </div>
 
-<!-- 底部导航：纯内容分类，遵循 Apple HIG（单字标签 / SF Symbols 风格图标 / 可见不隐藏） -->
-<nav class="tabbar" id="tabbar">
-  <button data-view="home" class="active">
-    <span class="ti"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 9.5V20h13V9.5M9.5 20v-6h5v6" fill="none" stroke-width="1.8" stroke-linejoin="round"/></svg></span>首页</button>
-  <button data-view="cate">
-    <span class="ti"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span>分类</button>
-  <button data-view="upd">
-    <span class="ti"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>更新</button>
-  <button data-view="set">
-    <span class="ti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg></span>设置</button>
-</nav>
+<div class="search-wrap">
+  <div class="search">
+    <input id="kw" type="text" placeholder="全文检索：输入关键词，如「团体意外险」「情势变更」「追加被执行人」" autocomplete="off">
+    <button class="clear" id="clearBtn" title="清空">×</button>
+    <button class="sbtn" id="searchBtn">检索</button>
+  </div>
+</div>
 
-<!-- 夸克式多选悬浮操作栏：勾选条目后浮出，可继续勾选，一键打包下载 -->
-<div class="multi-bar" id="multiBar" role="toolbar" aria-label="多选操作">
-  <div class="mb-count">已选 <b id="mbCount">0</b> 条</div>
-  <button class="mb-btn" id="mbSelectAll" title="全选当前结果"><span class="mi">☑</span>全选</button>
-  <button class="mb-btn mb-dl" id="mbPdf" title="打包下载 PDF"><span class="mi">⬇</span>PDF</button>
-  <button class="mb-btn mb-dl" id="mbMd" title="打包下载 MD"><span class="mi">⬇</span>MD</button>
-  <button class="mb-btn" id="mbClear" title="取消全部勾选"><span class="mi">✕</span>取消</button>
+<div class="main">
+  <div class="dl-bar">
+    <span class="dl-ic">⬇</span>
+    <span class="dl-title">一键下载</span>
+    <select id="expScope" class="export-sel" aria-label="下载范围"><option value="all">全部问答</option></select>
+    <span class="dl-spacer"></span>
+    <button class="export-btn pdf" id="expPdf" title="导出PDF">PDF</button>
+    <button class="export-btn" id="expMd" title="导出Markdown">MD</button>
+  </div>
+
+  <div class="filters">
+    <div class="filter-row">
+      <span class="flabel">浏览方式</span>
+      <div class="mode-tabs">
+        <button id="modeBatch" class="active">按批次浏览</button>
+        <button id="modeTopic">按部门法浏览</button>
+      </div>
+      <select id="batchSel"></select>
+      <button class="reset" id="resetBtn">重置筛选</button>
+    </div>
+    <div class="filter-row" id="topicRow">
+      <span class="flabel">部门法</span>
+      <div class="tags" id="topicTags"></div>
+    </div>
+  </div>
+
+  <div class="result-bar">
+    <div class="cnt">共检索到 <b id="cntNum">0</b> 条问答<span id="kwEcho"></span></div>
+    <div class="result-tools">
+      <span class="sort">按批次由新到旧</span>
+    </div>
+  </div>
+  <div class="export-busy" id="exportBusy"><span class="spin"></span><span id="exportBusyText">正在生成…</span></div>
+
+  <div class="pager top" id="pagerTop"></div>
+  <div id="list"></div>
+  <div class="pager" id="pager"></div>
+</div>
+
+<div class="foot">
+  <div class="res-box">
+    <div class="res-title">📦 成品下载</div>
+    <div class="res-links">
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E5%85%A8%E9%87%8F_182%E6%9D%A1_2026-12-18.pdf" download>全量 PDF（182 条）</a>
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E5%85%A8%E9%87%8F_182%E6%9D%A1_2026-12-18.md" download>全量 Markdown</a>
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E6%9C%80%E6%96%B0%E7%89%88.apk" download>安卓 App 最新版</a>
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_%E4%BA%8C%E7%BB%B4%E7%A0%81%E5%AE%A3%E4%BC%A0%E5%9B%BE.png" download>宣传二维码</a>
+      <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_%E7%BD%91%E9%A1%B5%E7%89%88%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" download>网页版使用说明</a>
+    </div>
+  </div>
+  <b>数据来源</b>：最高人民法院官网 · 法答网精选答问（court.gov.cn）<br>
+  本知识库为学习与研究用途整理，答疑意见著作权归最高人民法院及答疑专家所有；具体内容以官网原文为准。
+  <div class="ver" id="appVer">版本 v1.3.7 · 内容自动同步最高人民法院官网 <button class="check-update" id="checkUpd" title="检查是否有新版本">⟳ 检查版本更新</button><span class="upd-tip" id="updTip"></span></div>
 </div>
 
 <script>
-/* 引导加载：兼容在线 sharecode 鉴权与 APK/本地 file: 直读 */
+/* 引导加载：为应对在线发布目录的 sharecode 鉴权，从当前 URL 提取 sharecode 并附加到各脚本请求。
+   GitHub Pages 公开访问时无 sharecode，脚本正常公开加载。 */
 (function(){
+  // 兼容旧链接/旧二维码：URL 未带 sharecode 时用内置默认值兜底，避免线上子资源 403。
   var m = location.search.match(/[?&]sharecode=([^&]+)/);
   var DEFAULT_SC = 'DL3U4NK3IF';
   var code = m ? decodeURIComponent(m[1]) : DEFAULT_SC;
-  var isFile = location.protocol === 'file:';
+  var isFile = location.protocol === 'file:';   // APK 内 / 本地打开读本地文件，无需参数
   var q = isFile ? '' : ('?sharecode=' + encodeURIComponent(code));
   var seq = ['./data.js','./update.js','./version.js','./vendor/html2canvas.min.js','./vendor/jspdf.umd.min.js','./export.js'];
   function load(src, cb){
     var s = document.createElement('script');
     s.src = src + q; s.async = false;
-    s.onload = cb; s.onerror = cb;
+    s.onload = cb; s.onerror = cb;   // 失败也继续，保证主程序一定执行
     document.head.appendChild(s);
   }
-  function run(i){ if(i >= seq.length){ startMain(); return; } load(seq[i], function(){ run(i+1); }); }
+  function run(i){
+    if(i >= seq.length){ startMain(); return; }
+    load(seq[i], function(){ run(i+1); });
+  }
   function startMain(){
 
 (function(){
-  const $=s=>document.querySelector(s);
-  const $$=s=>Array.prototype.slice.call(document.querySelectorAll(s));
-  let DATA=(window.FADA_DATA||[]).slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
-  const state={view:'home', kw:'', dim:'batch', batch:'全部批次', topic:'全部', sort:'default'};
-  const PAGE=10;
+  let DATA = (window.FADA_DATA||[]).slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
+  const $ = s=>document.querySelector(s);
+  const state = {kw:'', batch:'全部批次', topic:'全部', mode:'batch', page:1};
+  // 每页条数随屏幕适配：手机 5 条、平板 8 条、电脑 12 条
+  function pageSize(){ const w=window.innerWidth; return w<=540?5:(w<=900?8:12); }
+  function pageNumbers(cur,total){
+    if(total<=7) return Array.from({length:total},(_,i)=>i+1);
+    const set=new Set([1,total,cur,cur-1,cur+1]);
+    if(cur<=3){[2,3,4].forEach(x=>set.add(x));}
+    if(cur>=total-2){[total-1,total-2,total-3].forEach(x=>set.add(x));}
+    return [...set].filter(x=>x>=1&&x<=total).sort((a,b)=>a-b);
+  }
 
-  // ---- 收藏 / 搜索历史（localStorage，Web 与 APK WebView 均可用）----
-  const LS_FAV='fada_favs', LS_HIST='fada_hist';
-  function lsGet(k){ try{return JSON.parse(localStorage.getItem(k)||'[]');}catch(e){return [];} }
-  function lsSet(k,a){ try{localStorage.setItem(k,JSON.stringify(a));}catch(e){} }
-  function favs(){ return lsGet(LS_FAV); }
-  function isFav(id){ return favs().indexOf(id)>=0; }
-  function toggleFav(id){ let a=favs(),i=a.indexOf(id); if(i>=0)a.splice(i,1);else a.push(id); lsSet(LS_FAV,a); return i<0; }
-  function hist(){ return lsGet(LS_HIST); }
-  function pushHist(kw){ kw=(kw||'').trim(); if(!kw)return; let a=hist().filter(x=>x!==kw); a.unshift(kw); a=a.slice(0,8); lsSet(LS_HIST,a); renderDiscover(); }
+  function allBatches(){ return [...new Set(DATA.map(d=>d.batch))].sort((a,b)=>b-a); }
+
+  // 统计
+  function refreshStats(){
+    const batches=[...new Set(DATA.map(d=>d.batch))].sort((a,b)=>a-b);
+    const topics=[...new Set(DATA.map(d=>d.topic))];
+    $('#statBatch').textContent=batches.length;
+    $('#statQa').textContent=DATA.length;
+    $('#statTopic').textContent=topics.length;
+  }
+  refreshStats();
+
+  // 批次下拉（浏览 + 导出共用）
+  const batchSel=$('#batchSel');
+  function fillBatchSelect(sel, withAll){
+    const cur=sel.value;
+    sel.innerHTML=(withAll?'<option value="全部批次">全部批次</option>':'<option value="">选择批次</option>')+
+      allBatches().map(b=>`<option value="${b}">第${b}批</option>`).join('');
+    if(cur) sel.value=cur;
+  }
+  fillBatchSelect(batchSel,true);
+  // 导出范围下拉：全部问答 + 各批次
+  const expScope=$('#expScope');
+  function fillExpScope(){
+    const cur=expScope.value||'all';
+    expScope.innerHTML='<option value="all">全部问答（'+DATA.length+'条）</option>'+
+      allBatches().map(b=>`<option value="${b}">第${b}批</option>`).join('');
+    expScope.value=cur;
+  }
+  fillExpScope();
+
+  // 部门法标签
+  const topicTags=$('#topicTags');
+  function fillTopics(){
+    const topics=[...new Set(DATA.map(d=>d.topic))];
+    topicTags.innerHTML='<span class="tag active" data-topic="全部">全部</span>'+
+      topics.map(t=>`<span class="tag" data-topic="${t}">${t}</span>`).join('');
+  }
+  fillTopics();
+
   function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
   function hl(text,kw){
     if(!kw) return esc(text);
     const re=new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
     return esc(text).replace(re,m=>'<mark>'+m+'</mark>');
   }
-  function toast(msg){
-    const old=document.querySelector('.fada-toast'); if(old)old.remove();
-    const t=document.createElement('div'); t.className='fada-toast'; t.textContent=msg; document.body.appendChild(t);
-    setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),220);},1800);
-  }
-  function copyText(txt,msg){
-    const done=()=>toast(msg||'已复制到剪贴板');
-    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(fallback); }
-    else fallback();
-    function fallback(){ const ta=document.createElement('textarea'); ta.value=txt; ta.style.cssText='position:fixed;left:-9999px;top:0;';
-      document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');done();}catch(e){toast('复制失败，请长按选择');} document.body.removeChild(ta); }
-  }
 
-  // ---- 统计 ----
-  function allBatches(){ return [...new Set(DATA.map(d=>d.batch))].sort((a,b)=>b-a); }
-  function allTopics(){ return [...new Set(DATA.map(d=>d.topic))]; }
-  function refreshStats(){
-    const q=DATA.length, b=allBatches().length, t=allTopics().length;
-    [['#statQa',q],['#statBatch',b],['#meQa',q],['#meBatch',b],['#meTopic',t],['#rsQa',q],['#rsBatch',b],['#rsTopic',t],['#setHistN',hist().length],['#setFavN',favs().length]].forEach(([sel,v])=>{const e=$(sel);if(e)e.textContent=v;});
-    const badge=$('#favBadge'); if(badge){const n=favs().length;badge.textContent=n;badge.classList.toggle('show',n>0);}
-  }
-
-  // ---- 分类 chips ----
-  function renderChips(){
-    const box=$('#chips');
-    if(state.dim==='batch'){
-      box.innerHTML=['全部批次',...allBatches().map(b=>'第'+b+'批')].map(v=>{
-        const val=(v==='全部批次'?'全部批次':Number(v.replace('第','').replace('批','')));
-        const cur=String(val)===String(state.batch);
-        return `<button class="chip ${cur?'active':''}" data-batch="${val}">${v}</button>`;
-      }).join('');
-    }else{
-      box.innerHTML=['全部',...allTopics()].map(v=>
-        `<button class="chip ${v===state.topic?'active':''}" data-topic="${esc(v)}">${esc(v)}</button>`).join('');
-    }
-  }
-
-  // ---- 右栏：热门部门法 ----
-  function renderSide(){
-    const box=$('#rsTopics'); if(!box) return;
-    box.innerHTML=allTopics().slice(0,9).map(t=>`<button class="disc-chip hot" data-kw="${esc(t)}">${esc(t)}</button>`).join('');
-  }
-  // ---- 发现页：历史 + 热门 ----
-  function renderDiscover(){
-    const hb=$('#histBlock'), hc=$('#histChips'), a=hist();
-    hb.style.display=a.length?'block':'none';
-    hc.innerHTML=a.map(x=>`<button class="disc-chip" data-kw="${esc(x)}">${esc(x)}</button>`).join('');
-    $('#hotChips').innerHTML=allTopics().slice(0,8).map(t=>`<button class="disc-chip hot" data-kw="${esc(t)}">${esc(t)}</button>`).join('');
-  }
-
-  // ---- 通用卡片（pick=true 时显示勾选框，用于检索结果全选下载）----
-  function cardHtml(d,kw,pick){
-    const fav=isFav(d.id);
-    const excerpt=(d.answer||'').replace(/\s+/g,' ').slice(0,90);
-    const person=(d.consultant||d.expert)?`<div class="qpersons">
-      ${d.consultant?`<div><b>咨询人：</b>${esc(d.consultant)}</div>`:''}
-      ${d.expert?`<div><b>答疑专家：</b>${esc(d.expert)}</div>`:''}</div>`:'';
-    const chkp=pick?`<label class="qcheck"><input type="checkbox" data-pick="${d.id}"><span></span></label>`:'';
-    return `<article class="qcard" id="qa-${d.id}" data-id="${d.id}">
-      <div class="qbody">
-        <div class="qc-top">
-          ${chkp}
-          <span class="qtag batch">第${d.batch}批</span>
-          <span class="qtag topic">${esc(d.batchTitle)}</span>
-          <span class="qno">NO.${esc(d.id)}</span>
-          <button class="qstar ${fav?'on':''}" data-fav="${d.id}" aria-label="收藏">${fav?'★':'☆'}</button>
-        </div>
-        <h3 class="qtitle"><span class="qm">Q</span>${hl(d.question,kw)}</h3>
-        <p class="qexcerpt">${hl(excerpt,kw)}…</p>
-        <button class="qexpand" data-exp="${d.id}">展开答疑意见 <span class="arw">›</span></button>
-        <div class="qdetail"><div class="qdetail-in">
-          <div class="qsec">答疑意见</div>
-          <div class="qanswer">${hl(d.answer,kw)}</div>
-          ${person}
-          <div class="qacts">
-            <button data-copy="${d.id}">复制</button>
-            <button data-share="${d.id}">分享</button>
-            <button data-pdf="${d.id}">PDF</button>
-            <button data-md="${d.id}">MD</button>
-            <a class="orig" href="${d.url}" target="_blank" rel="noopener">查看原文 ↗</a>
-          </div>
-          <div class="qsrc">出处：法答网精选答问（第${d.batch}批）——${esc(d.batchTitle)}</div>
-        </div></div>
-      </div>
-    </article>`;
-  }
-
-  // ---- 三个视图各自的分页状态 ----
-  const feeds={browse:{list:[],shown:0,kw:''},search:{list:[],shown:0,kw:''},fav:{list:[],shown:0,kw:''}};
-  function mount(name,list,kw){ const f=feeds[name]; f.list=list; f.shown=Math.min(PAGE,list.length); f.kw=kw||''; paint(name); }
-  function paint(name){
-    const f=feeds[name], box=$('#feed-'+name), more=$('#more-'+name);
-    const slice=f.list.slice(0,f.shown);
-    // 检索/分类浏览/收藏结果均自带勾选框；勾选状态全局共享（夸克式多选）
-    const pick=(name==='search'||name==='browse'||name==='fav');
-    if(!f.list.length){
-      let html='<div class="empty"><div class="ico">🔍</div><p>没有匹配的问答</p><div class="sub">换个关键词，或回到浏览页看看</div>';
-      if(name==='fav') html='<div class="empty"><div class="ico">☆</div><p>还没有收藏的问答</p><div class="sub">点开任意卡片右上角的星标即可收藏</div><button class="act" data-goto="browse">去浏览</button></div>';
-      box.innerHTML=html+'</div>'; more.innerHTML=''; return;
-    }
-    box.innerHTML=slice.map(d=>cardHtml(d,f.kw,pick)).join('');
-    if(pick){ box.querySelectorAll('[data-pick]').forEach(cb=>{ cb.checked=dlState.picked.has(cb.dataset.pick); }); }
-    if(f.shown<f.list.length){
-      more.innerHTML=`<button class="more-btn" data-more="${name}">加载更多 · 还剩 ${f.list.length-f.shown} 条 <span class="spin"></span></button>`;
-    }else{
-      more.innerHTML=`<div class="feed-end">— 已显示全部 ${f.list.length} 条 —</div>`;
-    }
-    if(pick) updateDlSelUI();
-  }
-  function loadMore(name){ const f=feeds[name]; f.shown=Math.min(f.shown+PAGE,f.list.length); paint(name); }
-  // ---- 数据筛选 ----
-  function browseList(){ return DATA.filter(d=>{
-    if(state.dim==='batch' && state.batch!=='全部批次' && d.batch!=state.batch) return false;
-    if(state.dim==='topic' && state.topic!=='全部' && d.topic!==state.topic) return false;
-    return true;
-  }); }
-  function favList(){ const s=new Set(favs()); return DATA.filter(d=>s.has(d.id)); }
-  function searchList(kw){
-    kw=(kw||'').trim(); if(!kw) return [];
-    const low=kw.toLowerCase();
-    const list=DATA.filter(d=>(d.question+d.answer+d.batchTitle+d.topic+d.consultant+d.expert).toLowerCase().indexOf(low)>=0);
-    const sort=state.sort;
-    if(sort==='new') return list.slice().sort((a,b)=>b.batch-a.batch||String(a.id).localeCompare(String(b.id)));
-    if(sort==='old') return list.slice().sort((a,b)=>a.batch-b.batch||String(a.id).localeCompare(String(b.id)));
-    if(sort==='relevant'){
-      // 相关度：标题命中权重高于正文，命中次数多者优先
-      const score=d=>{
-        const q=String(d.question||'').toLowerCase(), a=String(d.answer||'').toLowerCase();
-        const cnt=(s)=>{let n=0,i=0;while((i=s.indexOf(low,i))>=0){n++;i+=low.length;}return n;};
-        return cnt(q)*3+cnt(a)+(q.indexOf(low)===0?5:0);
-      };
-      return list.slice().sort((a,b)=>score(b)-score(a)||b.batch-a.batch);
-    }
-    return list;
-  }
-
-  // ---- 视图切换 ----
-  function switchView(v){
-    state.view=v;
-    $$('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
-    $$('#tabbar button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
-    if(v==='home'){ if(state.kw) showResults(); else showDiscover(); renderHomeRecent(); }
-    if(v==='cate'){ renderChips(); mount('browse',browseList(),''); }
-    if(v==='fav'){ refreshStats(); mount('fav',favList(),''); }
-    if(v==='upd'){ fillDlCtrls(); dlRender(); renderUpdDir(); }
-    if(v==='set'){ renderSet(); }
-    updateDlSelUI(); // 切页后刷新多选栏的全选态/显隐
-    window.scrollTo({top:0,behavior:'smooth'});
-  }
-  function showResults(){
-    const top=$('#homeTop'); if(top) top.style.display='none';
-    const rb=$('#resumeBar'); if(rb) rb.style.display='none';
-    $('#feed-search').style.display='';
-    const bar=$('#searchDlBar'); if(bar) bar.style.display='flex';
-    const sb=$('#sortBar'); if(sb) sb.style.display='flex';
-    mount('search',searchList(state.kw),state.kw);
-  }
-  function showDiscover(){
-    const top=$('#homeTop'); if(top) top.style.display='';
-    $('#feed-search').style.display='none';
-    const bar=$('#searchDlBar'); if(bar) bar.style.display='none';
-    const sb=$('#sortBar'); if(sb) sb.style.display='none';
-    renderDiscover(); $('#more-search').innerHTML=''; renderResume();
-  }
-  // ---- 首页：最近更文（最新批次前 4 条） ----
-  function renderHomeRecent(){
-    const box=$('#feed-recent'); if(!box) return;
-    box.innerHTML=DATA.slice(0,4).map(d=>cardHtml(d,'',false)).join('');
-  }
-  // ---- 更新页：目录批次导航 ----
-  function renderUpdDir(){
-    const box=$('#updDir'); if(!box) return;
-    box.innerHTML=['全部批次',...allBatches().map(b=>'第'+b+'批')].map(v=>{
-      const val=(v==='全部批次'?'全部批次':Number(v.replace('第','').replace('批','')));
-      return `<button class="disc-chip" data-updbatch="${val}">${v}</button>`;
-    }).join('');
-  }
-  // ---- 设置页 ----
-  function renderSet(){
-    const auto=$('#setAutoSync'), wifi=$('#setWifiOnly');
-    if(auto) auto.checked=lsGetNum('fada_pref_auto',1)===1;
-    if(wifi) wifi.checked=lsGetNum('fada_pref_wifi',0)===1;
-    refreshStats();
-  }
-  // ---- 阅读主题（浅色/护眼/夜间）----
-  function applyTheme(){
-    const t=lsGetV('fada_pref_theme','light');
-    document.documentElement.setAttribute('data-theme',t);
-    $$('#themeGroup button').forEach(b=>b.classList.toggle('on',b.dataset.theme===t));
-  }
-  // ---- 同步时间（PRD：同步状态展示）----
-  function renderSyncTime(){
-    const el=$('#syncTime'); if(!el) return;
-    const t=localStorage.getItem('fada_last_sync');
-    el.textContent='最近同步：'+(t?new Date(Number(t)).toLocaleString('zh-CN'):'—');
-  }
-  // ---- 阅读位置记忆（PRD：ReadingRecord）----
-  function lsGetV(k,d){ try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;} }
-  function saveReadPos(){
-    try{
-      localStorage.setItem('fada_read_pos',JSON.stringify({id:state.readId||'',scroll:window.scrollY||0,at:Date.now()}));
-    }catch(e){}
-  }
-  function renderResume(){
-    const bar=$('#resumeBar'); if(!bar) return;
-    const p=lsGetV('fada_read_pos',null);
-    if(!p||!p.id){ bar.style.display='none'; return; }
-    const d=DATA.find(x=>x.id===p.id);
-    if(!d){ bar.style.display='none'; return; }
-    const meta=$('#resumeMeta');
-    if(meta) meta.textContent='第'+d.batch+'批 · '+String(d.question||'').slice(0,26);
-    bar.style.display='flex';
-  }
-  function resumeRead(){
-    const p=lsGetV('fada_read_pos',null); if(!p||!p.id) return;
-    state.readId=p.id;
-    switchView('cate');
-    const idx=DATA.findIndex(x=>x.id===p.id);
-    if(idx>=0){ feeds.browse.shown=Math.max(PAGE,idx+1); paint('browse'); }
-    setTimeout(()=>{
-      const el=document.querySelector('#feed-browse #qa-'+p.id);
-      if(el){ el.classList.add('open'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
-      else if(p.scroll) window.scrollTo({top:p.scroll,behavior:'smooth'});
-    },160);
-  }
-  // 滚动时节流保存阅读位置（仅分类页有展开卡片时）
-  let readSaveTimer=null;
-  window.addEventListener('scroll',()=>{
-    if(state.view!=='cate') return;
-    const openCard=document.querySelector('#feed-browse .qcard.open');
-    if(!openCard) return;
-    state.readId=openCard.dataset.id;
-    clearTimeout(readSaveTimer);
-    readSaveTimer=setTimeout(saveReadPos,300);
-  },{passive:true});
-  function lsGetNum(k,d){ try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;} }
-  // ---- 阅读偏好：字号 / 行距 ----
-  const FS=[0.94,1,1.12,1.28], LH=[1.7,1.95,2.2];
-  function applyReadingPref(){
-    let fs=Number(lsGetNum('fada_pref_fs',1)); if(fs<0||fs>3) fs=1;
-    let lh=Number(lsGetNum('fada_pref_lh',1)); if(lh<0||lh>2) lh=1;
-    document.documentElement.style.setProperty('--fs-mul',FS[fs]);
-    document.documentElement.style.setProperty('--lh-val',LH[lh]);
-    $$('[data-fs]').forEach(b=>b.classList.toggle('on',Number(b.dataset.fs)===fs));
-    $$('[data-lh]').forEach(b=>b.classList.toggle('on',Number(b.dataset.lh)===lh));
-  }
-  // ---- 全局事件委托 ----
-
-  document.addEventListener('click',e=>{
-    const tab=e.target.closest('#tabbar button');
-    if(tab){ switchView(tab.dataset.view); return; }
-    // ---- PRD：检索结果排序 ----
-    const sb=e.target.closest('#sortBar button');
-    if(sb){
-      $$('#sortBar button').forEach(b=>b.classList.toggle('on',b===sb));
-      state.sort=sb.dataset.sort;
-      if(state.kw) showResults();
-      return;
-    }
-    // ---- PRD：阅读主题切换 ----
-    const th=e.target.closest('#themeGroup button');
-    if(th){ lsSet('fada_pref_theme',th.dataset.theme); applyTheme(); toast('已切换'+th.textContent+'主题'); return; }
-    // ---- PRD：继续阅读 ----
-    if(e.target.closest('#resumeGo')){ resumeRead(); return; }
-    // ---- IA 首页快捷入口（data-goto 走下方统一分支）----
-    // 更新页：目录批次 → 跳分类页
-    const ub=e.target.closest('[data-updbatch]');
-    if(ub){
-      state.batch=(ub.dataset.updbatch==='全部批次'?'全部批次':Number(ub.dataset.updbatch));
-      state.dim='batch';
-      $('#dimBatch').classList.add('active'); $('#dimTopic').classList.remove('active');
-      renderChips(); switchView('cate'); return;
-    }
-    // 更新页：字号 / 行距偏好
-    const fsb=e.target.closest('[data-fs]');
-    if(fsb){ lsSet('fada_pref_fs',Number(fsb.dataset.fs)); applyReadingPref(); toast('正文字号已调整'); return; }
-    const lhb=e.target.closest('[data-lh]');
-    if(lhb){ lsSet('fada_pref_lh',Number(lhb.dataset.lh)); applyReadingPref(); toast('正文行距已调整'); return; }
-    // 更新页：在线内容同步（触发 update.js 注入的按钮）
-    if(e.target.closest('#syncOnlineBtn')){
-      const b=$('#updateBtn'), hint=$('#syncOnlineHint');
-      if(hint) hint.textContent='正在检查…';
-      if(b) b.click();
-      setTimeout(()=>{ if(hint) hint.textContent=''; renderSyncTime(); },5000);
-      return;
-    }
-    // 夸克式多选栏：全选 / 下载 / 取消
-    if(e.target.closest('#mbSelectAll')){
-      let cur=[];
-      if(state.view==='home'&&state.kw) cur=(feeds.search&&feeds.search.list)||[];
-      else if(state.view==='cate') cur=(feeds.browse&&feeds.browse.list)||[];
-      else if(state.view==='fav') cur=(feeds.fav&&feeds.fav.list)||[];
-      else if(state.view==='upd') cur=dlState.list||[];
-      const allPicked=cur.length>0 && cur.every(d=>dlState.picked.has(d.id));
-      cur.forEach(d=>{ if(allPicked) dlState.picked.delete(d.id); else dlState.picked.add(d.id); });
-      // 同步已渲染卡片的勾选框
-      $$('.qcard [data-pick]').forEach(cb=>{ cb.checked=dlState.picked.has(cb.dataset.pick); });
-      updateDlSelUI(); return;
-    }
-    if(e.target.closest('#mbPdf')||e.target.closest('#mbMd')){
-      if(!dlState.picked.size) return;
-      downloadDl(e.target.closest('#mbMd')?'md':'pdf'); return;
-    }
-    if(e.target.closest('#mbClear')){
-      dlState.picked.clear();
-      $$('.qcard [data-pick]').forEach(cb=>cb.checked=false);
-      updateDlSelUI(); return;
-    }
-    // 设置页：缓存管理
-    if(e.target.closest('#clearHistBtn')){ lsSet(LS_HIST,[]); renderDiscover(); refreshStats(); toast('搜索历史已清空'); return; }
-    if(e.target.closest('#clearFavBtn')){ lsSet(LS_FAV,[]); refreshStats(); if(state.view==='fav') mount('fav',favList(),''); toast('收藏已清空'); return; }
-    // ---- 统一下载工作区：模式 / 翻页 / 勾选 ----
-    const mt=e.target.closest('#dlModeTabs button');
-    if(mt){
-      $$('#dlModeTabs button').forEach(b=>b.classList.toggle('active',b===mt));
-      dlState.mode=mt.dataset.mode;
-      $('#dlCtrlBatch').style.display=mt.dataset.mode==='batch'?'':'none';
-      $('#dlCtrlTopic').style.display=mt.dataset.mode==='topic'?'':'none';
-      $('#dlCtrlKw').style.display=mt.dataset.mode==='kw'?'':'none';
-      dlRender(); return;
-    }
-    const pg=e.target.closest('[data-dlpage]');
-    if(pg){ if(!pg.classList.contains('disabled')){ dlState.page+=pg.dataset.dlpage==='next'?1:-1; paintDl(); } return; }
-    // 检索结果：全选 / 下载选中（与下载工作区共享勾选集合）
-    if(e.target.closest('#searchSelAll')){
-      const on=$('#searchSelAll').checked;
-      (feeds.search.list||[]).forEach(d=>{ if(on) dlState.picked.add(d.id); else dlState.picked.delete(d.id); });
-      $$('#feed-search [data-pick]').forEach(cb=>cb.checked=on);
-      updateDlSelUI(); return;
-    }
-    if(e.target.closest('#searchDlPdf')||e.target.closest('#searchDlMd')){
-      if(!dlState.picked.size) return;
-      downloadDl(e.target.closest('#searchDlMd')?'md':'pdf'); return;
-    }
-    // 检索结果 / 下载工作区：单条勾选
-    const dlpick=e.target.closest('[data-pick]');
-    if(dlpick){ toggleDlPick(dlpick.dataset.pick,dlpick.checked); return; }
-    const dim=e.target.closest('#dimSwitch button');
-    if(dim){
-      state.dim=dim.id==='dimBatch'?'batch':'topic';
-      $('#dimBatch').classList.toggle('active',state.dim==='batch');
-      $('#dimTopic').classList.toggle('active',state.dim==='topic');
-      state.batch='全部批次'; state.topic='全部'; renderChips(); mount('browse',browseList(),''); return;
-    }
-    const chip=e.target.closest('.chip');
-    if(chip){
-      if(chip.dataset.batch!==undefined){ state.batch=chip.dataset.batch==='全部批次'?'全部批次':Number(chip.dataset.batch); }
-      else if(chip.dataset.topic!==undefined){ state.topic=chip.dataset.topic; }
-      renderChips(); mount('browse',browseList(),''); return;
-    }
-    const disc=e.target.closest('.disc-chip');
-    if(disc){ $('#kw').value=disc.dataset.kw; doSearch(true); return; }
-    if(e.target.closest('#histClear')){ lsSet(LS_HIST,[]); renderDiscover(); toast('已清空搜索历史'); return; }
-    if(e.target.closest('[data-goto]')){ const g=e.target.closest('[data-goto]').dataset.goto; if(g==='home'){ state.kw='';$('#kw').value='';$('#clearBtn').classList.remove('show'); } switchView(g); return; }
-    const more=e.target.closest('[data-more]');
-    if(more){ const b=more; b.classList.add('loading'); setTimeout(()=>loadMore(b.dataset.more),120); return; }
-    const star=e.target.closest('[data-fav]');
-    if(star){
-      e.stopPropagation();
-      const id=star.dataset.fav, now=toggleFav(id);
-      star.classList.toggle('on',now); star.textContent=now?'★':'☆';
-      star.classList.remove('pop'); void star.offsetWidth; star.classList.add('pop');
-      toast(now?'已加入收藏':'已取消收藏'); refreshStats();
-      if(state.view==='fav') mount('fav',favList(),'');
-      return;
-    }
-    const exp=e.target.closest('[data-exp]');
-    if(exp){ const card=exp.closest('.qcard'); card.classList.toggle('open'); if(card.classList.contains('open')){ state.readId=card.dataset.id; saveReadPos(); } return; }
-    const cardTitle=e.target.closest('.qtitle');
-    if(cardTitle){ cardTitle.closest('.qcard').classList.toggle('open'); return; }
-    const cp=e.target.closest('[data-copy]');
-    if(cp){ e.stopPropagation(); const d=DATA.find(x=>x.id===cp.dataset.copy); if(!d)return;
-      copyText('【'+d.question+'】\n\n'+d.answer+'\n\n咨询人：'+d.consultant+'\n答疑专家：'+d.expert+'\n出处：法答网精选答问（第'+d.batch+'批）'+(d.url?'\n原文：'+d.url:''),'答疑内容已复制'); return; }
-    const sh=e.target.closest('[data-share]');
-    if(sh){ e.stopPropagation(); const link=location.href.split('#')[0]+'#qa-'+sh.dataset.share; copyText(link,'分享链接已复制'); return; }
-    const pe=e.target.closest('[data-pdf]');
-    if(pe){ e.stopPropagation(); window.FADAExport.pdf({qa:pe.dataset.pdf}); return; }
-    const md=e.target.closest('[data-md]');
-    if(md){ e.stopPropagation(); window.FADAExport.md({qa:md.dataset.md}); return; }
-  });
-
-  // ---- 搜索 ----
-  let searchTimer=null;
-  function doSearch(record){
-    state.kw=$('#kw').value.trim();
-    $('#clearBtn').classList.toggle('show',!!state.kw);
-    if(record && state.kw) pushHist(state.kw);
-    if(state.view!=='home'){ switchView('home'); }
-    else { if(state.kw) showResults(); else showDiscover(); }
-  }
-  $('#searchBtn').onclick=()=>{clearTimeout(searchTimer);doSearch(true);};
-  $('#kw').addEventListener('input',()=>{
-    clearTimeout(searchTimer);
-    $('#clearBtn').classList.toggle('show',!!$('#kw').value.trim());
-    searchTimer=setTimeout(()=>doSearch(false),220);
-  });
-  $('#kw').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(searchTimer);doSearch(true);}});
-  $('#clearBtn').onclick=()=>{$('#kw').value='';state.kw='';$('#clearBtn').classList.remove('show');if(state.view==='home')showDiscover();else switchView('home');};
-
-  // ---- 统一下载工作区：筛选 → 勾选 → 打包（唯一问答下载入口）----
-  const dlState={mode:'all',batch:'全部批次',topic:'全部',kw:'',page:1,picked:new Set(),list:[]};
-  const DL_SIZE=10;
-  function dlFiltered(){
-    const m=dlState.mode;
-    if(m==='batch'){
-      if(String(dlState.batch)==='全部批次') return DATA.slice();
-      return DATA.filter(d=>String(d.batch)===String(dlState.batch));
-    }
-    if(m==='topic'){
-      if(dlState.topic==='全部') return DATA.slice();
-      return DATA.filter(d=>d.topic===dlState.topic);
-    }
-    if(m==='kw'){
-      const kw=(dlState.kw||'').trim(); if(!kw) return [];
-      const low=kw.toLowerCase();
-      return DATA.filter(d=>(d.question+d.answer+d.batchTitle+d.topic+d.consultant+d.expert).toLowerCase().indexOf(low)>=0);
-    }
-    return DATA.slice();
-  }
-  function fillDlCtrls(){
-    const bs=$('#dlBatchSel');
-    if(bs){
-      bs.innerHTML=['全部批次',...allBatches().map(b=>'第'+b+'批')].map(v=>{
-        const val=(v==='全部批次'?'全部批次':Number(v.replace('第','').replace('批','')));
-        return '<option value="'+val+'">'+v+'</option>';
-      }).join('');
-      bs.value=dlState.batch;
-    }
-    const ts=$('#dlTopicSel');
-    if(ts){
-      ts.innerHTML=['全部',...allTopics()].map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
-      ts.value=dlState.topic;
-    }
-  }
-  function dlRender(){ dlState.list=dlFiltered(); dlState.page=1; paintDl(); }
-  function paintDl(){
-    const list=dlState.list, total=list.length;
-    const pages=Math.max(1,Math.ceil(total/DL_SIZE));
-    if(dlState.page>pages) dlState.page=pages;
-    const start=(dlState.page-1)*DL_SIZE;
-    const slice=list.slice(start,start+DL_SIZE);
-    const box=$('#feed-dl'); if(!box) return;
-    box.innerHTML=total?slice.map(d=>cardHtml(d,dlState.mode==='kw'?dlState.kw:'',true)).join('')
-      :'<div class="empty"><div class="ico">🔍</div><p>该范围没有匹配的问答</p><div class="sub">换个筛选条件试试</div></div>';
-    box.querySelectorAll('[data-pick]').forEach(cb=>{ cb.checked=dlState.picked.has(cb.dataset.pick); });
-    const cnt=$('#dlCount'); if(cnt) cnt.textContent='筛选结果 '+total+' 条';
-    const pg=$('#dlPager');
-    if(pg){
-      if(pages<=1) pg.innerHTML='';
-      else pg.innerHTML='<button class="pg'+(dlState.page<=1?' disabled':'')+'" data-dlpage="prev">‹ 上一页</button>'
-        +'<span class="pg-info">第 '+dlState.page+' / '+pages+' 页</span>'
-        +'<button class="pg'+(dlState.page>=pages?' disabled':'')+'" data-dlpage="next">下一页 ›</button>';
-    }
-    updateDlSelUI();
-  }
-  function updateDlSelUI(){
-    const list=dlState.list, n=dlState.picked.size;
-    const sa=$('#dlSelectAll');
-    if(sa){
-      const allPicked=list.length>0 && list.every(d=>dlState.picked.has(d.id));
-      const some=list.some(d=>dlState.picked.has(d.id));
-      sa.checked=allPicked; sa.indeterminate=some && !allPicked;
-    }
-    // 检索页下载条：全选态、计数、按钮
-    const sList=(feeds.search&&feeds.search.list)||[];
-    const ssa=$('#searchSelAll');
-    if(ssa){
-      const sAll=sList.length>0 && sList.every(d=>dlState.picked.has(d.id));
-      const sSome=sList.some(d=>dlState.picked.has(d.id));
-      ssa.checked=sAll; ssa.indeterminate=sSome && !sAll;
-    }
-    const scnt=$('#searchSelCount'); if(scnt) scnt.textContent='已勾 '+n+' 条';
-    const sp=$('#searchDlPdf'), sm=$('#searchDlMd');
-    if(sp) sp.disabled=n===0; if(sm) sm.disabled=n===0;
-    const sc=$('#dlSelCount'); if(sc) sc.textContent='已勾 '+n+' 条';
-    const fc=$('#dlFinalCount'); if(fc) fc.textContent='已选 '+n+' 条';
-    const fh=$('#dlFinalHint'); if(fh) fh.textContent=n?('将打包 '+n+' 条问答'):'勾选后可打包下载';
-    const bp=$('#dlGoPdf'), bm=$('#dlGoMd');
-    if(bp) bp.disabled=n===0; if(bm) bm.disabled=n===0;
-    // 夸克式多选栏：有勾选即浮出，显示当前页全选态
-    const mb=$('#multiBar'); if(mb) mb.classList.toggle('show',n>0);
-    const mc=$('#mbCount'); if(mc) mc.textContent=n;
-    const msa=$('#mbSelectAll');
-    if(msa){
-      // 当前视图的结果集合
-      let cur=[];
-      if(state.view==='home'&&state.kw) cur=(feeds.search&&feeds.search.list)||[];
-      else if(state.view==='cate') cur=(feeds.browse&&feeds.browse.list)||[];
-      else if(state.view==='fav') cur=(feeds.fav&&feeds.fav.list)||[];
-      else if(state.view==='upd') cur=dlState.list||[];
-      const allPicked=cur.length>0 && cur.every(d=>dlState.picked.has(d.id));
-      const some=cur.some(d=>dlState.picked.has(d.id));
-      msa.classList.toggle('on',allPicked);
-      msa.firstChild.textContent=allPicked?'☑':'☐';
-      msa.title=allPicked?'取消全选':'全选当前结果('+cur.length+'条)';
-    }
-  }
-  function toggleDlPick(id,on){ if(on) dlState.picked.add(id); else dlState.picked.delete(id); updateDlSelUI(); }
-  function selectAllDl(on){
-    dlState.list.forEach(d=>{ if(on) dlState.picked.add(d.id); else dlState.picked.delete(d.id); });
-    $$('#feed-dl [data-pick]').forEach(cb=>cb.checked=on);
-    updateDlSelUI();
-  }
-  function downloadDl(fmt){
-    if(!dlState.picked.size) return;
-    const scope={ids:[...dlState.picked],label:'下载器已选 '+dlState.picked.size+' 条'};
-    if(fmt==='md') window.FADAExport.md(scope); else window.FADAExport.pdf(scope);
-  }
-  $('#dlBatchSel').addEventListener('change',e=>{ dlState.batch=e.target.value; dlRender(); });
-  $('#dlTopicSel').addEventListener('change',e=>{ dlState.topic=e.target.value; dlRender(); });
-  $('#dlSelectAll').addEventListener('change',e=>selectAllDl(e.target.checked));
-  $('#dlGoPdf').addEventListener('click',()=>downloadDl('pdf'));
-  $('#dlGoMd').addEventListener('click',()=>downloadDl('md'));
-  function runKwFilter(){ dlState.kw=$('#dlKw').value.trim(); dlRender(); }
-  $('#dlKwGo').addEventListener('click',runKwFilter);
-  $('#dlKw').addEventListener('keydown',e=>{ if(e.key==='Enter') runKwFilter(); });
-
-  // ---- 设置开关 ----
-  if($('#setAutoSync')) $('#setAutoSync').addEventListener('change',e=>{ lsSet('fada_pref_auto',e.target.checked?1:0); toast(e.target.checked?'已开启自动检查版本':'已关闭自动检查版本'); });
-  if($('#setWifiOnly')) $('#setWifiOnly').addEventListener('change',e=>{ lsSet('fada_pref_wifi',e.target.checked?1:0); toast('下载网络策略已保存'); });
-
-  const chkBtn=$('#checkUpd'), chkTip=$('#updTip');
-  if(chkBtn&&chkTip){
-    const label=chkBtn.innerHTML;
-    chkBtn.addEventListener('click',async()=>{
-      chkBtn.disabled=true;chkBtn.classList.add('checking');chkBtn.textContent='检查中…';chkTip.textContent='';
-      try{
-        const r=await window.FADAVersion.check(true);
-        if(!r||!r.ok){chkTip.textContent='检查失败，请稍后重试';toast('检查失败，请稍后重试');}
-        else if(r.newer){
-          chkTip.textContent='发现新版本 v'+r.version;toast('发现新版本 v'+r.version);
-          try{ if(typeof window.FADAVersion.showUpdateDialog==='function'&&r.info) window.FADAVersion.showUpdateDialog(r.info,r.base); }catch(e){}
-        }else{chkTip.textContent='已是最新版本';toast('已是最新版本 v'+r.current);}
-      }catch(e){chkTip.textContent='检查失败，请稍后重试';toast('检查失败，请稍后重试');}
-      setTimeout(()=>chkTip.textContent='',6000);
-      chkBtn.classList.remove('checking');chkBtn.innerHTML=label;chkBtn.disabled=false;
+  function render(){
+    let list=DATA.filter(d=>{
+      if(state.batch!=='全部批次' && d.batch!=state.batch) return false;
+      if(state.topic!=='全部' && d.topic!==state.topic) return false;
+      if(state.kw){
+        const hay=(d.question+d.answer+d.batchTitle+d.consultant+d.expert).toLowerCase();
+        if(hay.indexOf(state.kw.toLowerCase())===-1) return false;
+      }
+      return true;
     });
+    $('#cntNum').textContent=list.length;
+    $('#kwEcho').innerHTML=state.kw?` · 关键词「<b>${esc(state.kw)}</b>」`:'';
+
+    if(!list.length){
+      $('#list').innerHTML='<div class="empty"><div class="ico">🔍</div><p>没有匹配的问答，换个关键词或重置筛选试试</p></div>';
+      $('#pager').innerHTML=''; $('#pagerTop').innerHTML='';
+      return;
+    }
+    const ps=pageSize();
+    const totalPages=Math.ceil(list.length/ps);
+    if(state.page>totalPages) state.page=totalPages;
+    if(state.page<1) state.page=1;
+    const start=(state.page-1)*ps;
+    const pageList=list.slice(start,start+ps);
+    $('#list').innerHTML=pageList.map((d,i)=>`
+      <div class="qa" data-id="${d.id}">
+        <div class="qa-head">
+          <div class="qa-meta">
+            <span class="batch-badge">第${d.batch}批 · ${esc(d.batchTitle)}</span>
+            <span class="topic-badge">${esc(d.topic)}</span>
+            <span class="qa-num">${d.date} · 问题${d.id.split('-')[1]}</span>
+          </div>
+          <div class="qa-q"><span class="qmark">Q</span>${hl(d.question,state.kw)}</div>
+          <div class="toggle-hint">点击展开答疑意见 ▾</div>
+        </div>
+        <div class="qa-body">
+          <div class="sec-label">答疑意见</div>
+          <div class="answer">${hl(d.answer,state.kw)}</div>
+          <div class="persons">
+            <div><b>咨询人：</b>${esc(d.consultant)}</div>
+            <div><b>答疑专家：</b>${esc(d.expert)}</div>
+          </div>
+          <div class="qa-foot">
+            <span class="source">出处：法答网精选答问（第${d.batch}批）——${esc(d.batchTitle)}</span>
+            <span class="qa-export">
+              <button class="mini-exp" data-act="pdf" data-id="${d.id}" title="导出本篇 PDF">PDF</button>
+              <button class="mini-exp" data-act="md" data-id="${d.id}" title="导出本篇 MD">MD</button>
+              <a class="orig-link" href="${d.url}" target="_blank" rel="noopener">查看原文 ↗</a>
+            </span>
+          </div>
+        </div>
+      </div>`).join('');
+
+    document.querySelectorAll('.qa-head').forEach(h=>h.addEventListener('click',()=>{
+      h.parentElement.classList.toggle('open');
+    }));
+    document.querySelectorAll('.mini-exp').forEach(btn=>btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const id=btn.dataset.id, act=btn.dataset.act;
+      if(act==='pdf') window.FADAExport.pdf({qa:id});
+      else window.FADAExport.md({qa:id});
+    }));
+
+    // 分页控件：上下各渲染一条
+    function buildPager(){
+      if(totalPages<=1) return '';
+      let ph='';
+      ph+=`<button data-p="${state.page-1}" ${state.page<=1?'disabled':''}>‹ 上一页</button>`;
+      pageNumbers(state.page,totalPages).forEach(p=>{
+        ph+=`<button data-p="${p}" class="${p===state.page?'active':''}">${p}</button>`;
+      });
+      ph+=`<button data-p="${state.page+1}" ${state.page>=totalPages?'disabled':''}>下一页 ›</button>`;
+      ph+=`<span class="pg-info">第 ${state.page} / ${totalPages} 页 · 共 ${list.length} 条</span>`;
+      ph+=`<span class="pg-jump">跳至 <input class="pgInput" type="number" min="1" max="${totalPages}" value="${state.page}"> 页</span>`;
+      return ph;
+    }
+    function bindPager(el){
+      el.querySelectorAll('button[data-p]').forEach(b=>b.addEventListener('click',()=>{
+        const p=Number(b.dataset.p); if(p>=1&&p<=totalPages&&p!==state.page){goPage(p);}
+      }));
+      const inp=el.querySelector('.pgInput');
+      if(inp){
+        inp.addEventListener('keydown',e=>{if(e.key==='Enter'){const p=Number(inp.value);if(p>=1&&p<=totalPages)goPage(p);}});
+        inp.addEventListener('change',()=>{const p=Number(inp.value);if(p>=1&&p<=totalPages)goPage(p);});
+      }
+    }
+    const html=buildPager();
+    [$('#pagerTop'),$('#pager')].forEach(el=>{el.innerHTML=html;bindPager(el);});
+  }
+  function goPage(p){
+    state.page=p; render();
+    const top=$('#list').offsetTop;
+    window.scrollTo({top: top>140?top-140:0, behavior:'smooth'});
   }
 
-  // ---- 内容自动更新后刷新 ----
+  // 交互
+  $('#searchBtn').onclick=()=>{state.kw=$('#kw').value.trim();state.page=1;$('#clearBtn').classList.toggle('show',!!state.kw);render();};
+  $('#kw').addEventListener('input',e=>{state.kw=e.target.value.trim();state.page=1;$('#clearBtn').classList.toggle('show',!!state.kw);render();});
+  $('#kw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#searchBtn').click();});
+  $('#clearBtn').onclick=()=>{$('#kw').value='';state.kw='';state.page=1;$('#clearBtn').classList.remove('show');render();};
+  batchSel.onchange=e=>{state.batch=e.target.value;state.page=1;render();};
+  topicTags.addEventListener('click',e=>{
+    if(!e.target.classList.contains('tag'))return;
+    document.querySelectorAll('#topicTags .tag').forEach(t=>t.classList.remove('active'));
+    e.target.classList.add('active');state.topic=e.target.dataset.topic;state.page=1;render();
+  });
+  $('#modeBatch').onclick=()=>{state.mode='batch';$('#modeBatch').classList.add('active');$('#modeTopic').classList.remove('active');batchSel.style.display='';};
+  $('#modeTopic').onclick=()=>{state.mode='topic';$('#modeTopic').classList.add('active');$('#modeBatch').classList.remove('active');batchSel.style.display='none';};
+  $('#resetBtn').onclick=()=>{
+    state.kw='';state.batch='全部批次';state.topic='全部';state.page=1;
+    $('#kw').value='';$('#clearBtn').classList.remove('show');
+    batchSel.value='全部批次';batchSel.style.display='';
+    $('#modeBatch').classList.add('active');$('#modeTopic').classList.remove('active');
+    document.querySelectorAll('#topicTags .tag').forEach((t,i)=>t.classList.toggle('active',i===0));
+    render();
+  };
+
+  // ---- 导出交互：按选中的范围（全部 / 某批次）；单条下载在卡片上 ----
+  function scopeArg(){ const v=expScope.value; return v==='all'?{all:true}:{batch:v}; }
+  $('#expPdf').onclick=()=>window.FADAExport.pdf(scopeArg());
+  $('#expMd').onclick =()=>window.FADAExport.md(scopeArg());
+
+  // ---- 内容自动更新后：刷新数据源、统计、下拉、标签与列表 ----
   window.addEventListener('fada:updated',e=>{
     DATA=(window.FADA_DATA||[]).slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
-    refreshStats();renderChips();renderSide();
-    renderHomeRecent(); renderUpdDir();
-    if(state.view==='cate') mount('browse',browseList(),'');
-    if(state.view==='fav') mount('fav',favList(),'');
-    if(state.view==='home'&&state.kw) showResults();
-    if(state.view==='upd'){ fillDlCtrls(); dlRender(); }
-    try{ localStorage.setItem('fada_last_sync',String(Date.now())); }catch(err){}
-    renderSyncTime(); renderResume();
+    refreshStats();
+    const curB=batchSel.value, curT=state.topic;
+    fillBatchSelect(batchSel,true); batchSel.value=allBatches().map(String).indexOf(String(curB))>=0?curB:'全部批次';
+    fillExpScope();
+    fillTopics();
+    state.topic='全部';
+    document.querySelectorAll('#topicTags .tag').forEach((t,i)=>t.classList.toggle('active',i===0));
     const ub=document.getElementById('ubText');
-    if(ub&&e&&e.detail&&e.detail.count){ub.textContent='已自动同步 · 共 '+e.detail.count+' 条';ub.className='ub-text ok';}
+    if(ub && e && e.detail && e.detail.count){ ub.textContent='已自动同步 · 共 '+e.detail.count+' 条'; ub.className='ub-text ok'; }
+    render();
   });
 
-  // ---- 初始化 ----
-  refreshStats();renderChips();renderSide();renderDiscover();renderHomeRecent();renderUpdDir();renderSet();applyReadingPref();applyTheme();renderSyncTime();renderResume();mount('browse',browseList(),'');
+  // 屏幕尺寸变化（如旋转/缩放）时按新的每页条数重排
+  let lastPs=pageSize();
+  window.addEventListener('resize',()=>{const ps=pageSize();if(ps!==lastPs){lastPs=ps;state.page=1;render();}});
 
-  // 分享锚点：#qa-<id> 直接定位并展开
-  function jumpToHash(){
-    const m=location.hash.match(/^#qa-(.+)$/); if(!m)return;
-    const id=decodeURIComponent(m[1]);
-    const idx=DATA.findIndex(x=>x.id===id); if(idx<0)return;
-    state.kw='';$('#kw').value='';$('#clearBtn').classList.remove('show');
-    switchView('cate');
-    feeds.browse.shown=Math.max(PAGE,idx+1); paint('browse');
-    setTimeout(()=>{ const el=document.querySelector('#feed-browse #qa-'+id)||document.getElementById('qa-'+id);
-      if(el){el.classList.add('open');el.scrollIntoView({behavior:'smooth',block:'center'});} },120);
+  render();
+
+  // 启动后检查在线版本，发现新版时弹出升级提示（网页版与 APK 均生效）
+  setTimeout(function(){
+    try{ if(window.FADAVersion && typeof window.FADAVersion.check==='function') window.FADAVersion.check(); }catch(e){}
+  }, 1200);
+
+  // 手动「检查版本更新」按钮
+  const chkBtn = document.getElementById('checkUpd');
+  const chkTip = document.getElementById('updTip');
+  if (chkBtn && chkTip) {
+    chkBtn.addEventListener('click', async function(){
+      chkBtn.disabled = true;
+      chkTip.textContent = '检查中…';
+      try {
+        const r = await window.FADAVersion.check(true);   // 静默：只取结果，不重复自动弹窗
+        if (!r || !r.ok) { chkTip.textContent = '检查失败，请稍后重试'; }
+        else if (r.newer) {
+          chkTip.textContent = '发现新版本 v' + r.version;
+          // 弹出更新弹窗：显示版本说明，点「立即更新」后显示下载进度
+          try {
+            if (window.FADAVersion && typeof window.FADAVersion.showUpdateDialog === 'function' && r.info)
+              window.FADAVersion.showUpdateDialog(r.info, r.base);
+            else if (window.FADAVersion && typeof window.FADAVersion.showBanner === 'function' && r.info)
+              window.FADAVersion.showBanner(r.info, r.base);
+          } catch (e) {}
+        }
+        else { chkTip.textContent = '已是最新版本 v' + r.current; }
+      } catch (e) { chkTip.textContent = '检查失败，请稍后重试'; }
+      setTimeout(function(){ chkTip.textContent = ''; }, 6000);
+      chkBtn.disabled = false;
+    });
   }
-  window.addEventListener('hashchange',jumpToHash);
-  if(location.hash) setTimeout(jumpToHash,120);
-
-  // 启动后静默检查版本
-  setTimeout(function(){ try{ if(lsGetNum('fada_pref_auto',1)===1 && window.FADAVersion&&typeof window.FADAVersion.check==='function') window.FADAVersion.check(); }catch(e){} },1200);
 })();
 
   }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){run(0);});
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){run(0);});
   else run(0);
 })();
 </script>
+
 </body>
 </html>

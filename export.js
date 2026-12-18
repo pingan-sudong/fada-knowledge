@@ -172,34 +172,6 @@
       title = '法答网精选答问 · 第' + q.batch + '批';
       subtitle = q.batchTitle || '';
       base = '法答网精选答问_' + q.id + '_' + today();
-    } else if (scope.ids && scope.ids.length) {
-      // 按勾选的 ID 列表导出（检索结果「全选/下载选中」）
-      var idset = {}; scope.ids.forEach(function (id) { idset[String(id)] = 1; });
-      list = all.filter(function (x) { return idset[String(x.id)]; });
-      if (!list.length) return null;
-      title = '法答网精选答问（已选 ' + list.length + ' 条）';
-      subtitle = scope.label || '检索结果勾选导出';
-      base = '法答网精选答问_选中' + list.length + '条_' + today();
-    } else if (scope.kw) {
-      // 按关键词导出（检索词一键下载全篇匹配结果）
-      var low = String(scope.kw).toLowerCase();
-      list = all.filter(function (x) {
-        return ((x.question || '') + (x.answer || '') + (x.batchTitle || '') + (x.topic || '') +
-          (x.consultant || '') + (x.expert || '')).toLowerCase().indexOf(low) >= 0;
-      });
-      if (!list.length) return null;
-      title = '法答网精选答问（检索「' + scope.kw + '」）';
-      subtitle = '关键词「' + scope.kw + '」匹配 ' + list.length + ' 条';
-      base = '法答网精选答问_检索_' + safeName(scope.kw) + '_' + list.length + '条_' + today();
-    } else if (scope.topic) {
-      // 按主题/部门法导出：跨批次把该主题的全部问答打包
-      list = all.filter(function (x) { return x.topic === scope.topic; });
-      if (!list.length) return null;
-      var bset = {}; list.forEach(function (x) { bset[x.batch] = 1; });
-      var nb = Object.keys(bset).length;
-      title = '法答网精选答问 · ' + scope.topic + '专题';
-      subtitle = scope.topic + '　共 ' + list.length + ' 条 · 跨 ' + nb + ' 个批次';
-      base = '法答网精选答问_' + safeName(scope.topic) + '_' + list.length + '条_' + today();
     } else if (scope.batch) {
       list = all.filter(function (q) { return q.batch == scope.batch; });
       if (!list.length) return null;
@@ -282,37 +254,10 @@
     return added;
   }
 
-  // 动态补载 PDF 依赖：加载器竞态或 CDN 偶发失败时兜底，避免"PDF 组件未加载"
-  function loadScript(src) {
-    return new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = src; s.async = true;
-      s.onload = resolve; s.onerror = function () { reject(new Error('加载失败: ' + src)); };
-      document.head.appendChild(s);
-    });
-  }
-  async function ensurePdfLibs() {
-    var tries = [
-      ['./vendor/html2canvas.min.js', './vendor/jspdf.umd.min.js'],
-      ['vendor/html2canvas.min.js', 'vendor/jspdf.umd.min.js']
-    ];
-    for (var pass = 0; pass < tries.length; pass++) {
-      if (typeof html2canvas !== 'function') { try { await loadScript(tries[pass][0]); } catch (e) {} }
-      var C = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-      if (!C) { try { await loadScript(tries[pass][1]); } catch (e) {} }
-      if (typeof html2canvas === 'function' && ((window.jspdf && window.jspdf.jsPDF) || window.jsPDF)) return true;
-    }
-    return false;
-  }
-
   async function doPDF(scope) {
     var r = resolveScope(scope);
     if (!r) { setStatus('该范围暂无数据'); return Promise.reject(new Error('no data')); }
-    if (typeof html2canvas !== 'function' || !((window.jspdf && window.jspdf.jsPDF) || window.jsPDF)) {
-      setStatus('正在加载 PDF 组件…');
-      var ok = await ensurePdfLibs();
-      if (!ok) throw new Error('PDF 组件未加载，请检查网络后重试');
-    }
+    if (typeof html2canvas !== 'function') throw new Error('PDF 组件未加载');
     var jsPDFCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!jsPDFCtor) throw new Error('PDF 组件未加载');
 
@@ -359,9 +304,8 @@
           '<button id="expTopClose" aria-label="关闭" style="width:32px;height:32px;flex:none;background:#eef2f7;color:#5b6674;border:0;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;">×</button>' +
         '</div>' +
         '<div id="expMain">' +
-          '<div id="expRangeLabel" style="font-size:13px;color:#5b6674;margin-bottom:6px;">下载范围</div>' +
+          '<div style="font-size:13px;color:#5b6674;margin-bottom:6px;">下载范围</div>' +
           '<select id="expRange" style="width:100%;padding:10px;border:1px solid #d8dee7;border-radius:8px;font-size:14px;margin-bottom:14px;"></select>' +
-          '<div id="expPickList" style="display:none;max-height:34vh;overflow:auto;border:1px solid #eef2f7;border-radius:8px;margin-bottom:14px;"></div>' +
           '<div style="display:flex;gap:10px;">' +
             '<button id="expGoPdf" style="flex:1;padding:12px;background:#1b3a5c;color:#fff;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">一键下载 PDF</button>' +
             '<button id="expGoMd" style="flex:1;padding:12px;background:#c9a227;color:#1b3a5c;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">一键下载 MD</button>' +
@@ -467,44 +411,7 @@
     var opts = '<option value="all">全部问答（' + all.length + '条）</option>';
     batches.forEach(function (b) { opts += '<option value="' + b + '">第' + b + '批</option>'; });
     sel.innerHTML = opts;
-    // 每次打开先复位"已锁定条目"预览，非勾选场景不显示
-    var plReset = document.getElementById('expPickList');
-    if (plReset) { plReset.style.display = 'none'; plReset.innerHTML = ''; }
-    // 动态范围：勾选的 ID 列表 / 关键词，作为置顶选项注入
-    window.__expDynamic = null;
-    if (initialScope && initialScope.ids && initialScope.ids.length) {
-      window.__expDynamic = { ids: initialScope.ids.slice(), label: initialScope.label || '' };
-      var dynLabel = initialScope.label || ('已选 ' + initialScope.ids.length + ' 条');
-      // 勾选驱动：对象已确定，锁定为单一选项，不再让用户去批次下拉里重新选择
-      sel.innerHTML = '<option value="__dynamic">' + escHtml(dynLabel) + '（已锁定，不再选批次）</option>';
-      sel.value = '__dynamic';
-      sel.disabled = true;
-      // 列出将要下载的条目，让用户核对"下载对象"
-      var idset = {}; initialScope.ids.forEach(function (i) { idset[String(i)] = 1; });
-      var picked = all.filter(function (x) { return idset[String(x.id)]; });
-      var pl = document.getElementById('expPickList');
-      var ph = '<div style="padding:9px 11px;font-size:12px;color:#5b6674;border-bottom:1px solid #eef2f7;">'
-        + '已锁定 <b style="color:#1b3a5c;">' + picked.length + '</b> 条勾选条目，仅下载以下内容：</div>';
-      picked.forEach(function (x, i) {
-        ph += '<div style="padding:7px 11px;font-size:12px;line-height:1.45;color:#33465e;border-bottom:1px solid #f3f6fa;">'
-          + (i + 1) + '. ' + escHtml(String(x.question).length > 46 ? String(x.question).slice(0, 46) + '…' : x.question)
-          + ' <span style="color:#98a1ab;">第' + x.batch + '批</span></div>';
-      });
-      pl.innerHTML = ph;
-      pl.style.display = 'block';
-    } else if (initialScope && initialScope.kw) {
-      window.__expDynamic = { kw: initialScope.kw };
-      sel.innerHTML = '<option value="__dynamic">检索「' + escHtml(initialScope.kw) + '」的结果</option>' + opts;
-      sel.value = '__dynamic';
-      sel.disabled = false;
-    } else if (initialScope && initialScope.topic) {
-      var tl = all.filter(function (x) { return x.topic === initialScope.topic; });
-      var tbs = {}; tl.forEach(function (x) { tbs[x.batch] = 1; });
-      window.__expDynamic = { topic: initialScope.topic };
-      sel.innerHTML = '<option value="__dynamic">' + escHtml(initialScope.topic) + '专题（' + tl.length + '条 · 跨' + Object.keys(tbs).length + '批）</option>' + opts;
-      sel.value = '__dynamic';
-      sel.disabled = false;
-    } else if (initialScope && initialScope.qa) {
+    if (initialScope && initialScope.qa) {
       var q = all.filter(function (x) { return x.id === initialScope.qa; })[0];
       if (q) sel.innerHTML = '<option value="qa:' + q.id + '">本篇 · ' + escHtml(String(q.question).slice(0, 24)) + '</option>' + opts;
       sel.value = 'qa:' + initialScope.qa;
@@ -531,7 +438,6 @@
   function currentScope() {
     var sel = document.getElementById('expRange');
     var v = sel.value;
-    if (v === '__dynamic' && window.__expDynamic) return window.__expDynamic;
     if (v.indexOf('qa:') === 0) return { qa: v.slice(3) };
     if (v === 'all') return { all: true };
     return { batch: v };
