@@ -125,6 +125,10 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 .foot{text-align:center;padding:30px 20px 44px;color:#98a1ab;font-size:12px;line-height:1.8;}
 .foot b{color:var(--ink-2);}
 .foot .ver{margin-top:8px;color:#b0b8c2;}
+.check-update{margin-left:8px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer;font-family:var(--font);}
+.check-update:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
+.check-update:disabled{opacity:.6;cursor:wait;}
+.upd-tip{margin-left:6px;color:var(--accent);font-weight:600;}
 
 @media(max-width:720px){
   .top-inner{flex-direction:column;align-items:flex-start;}
@@ -221,7 +225,7 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 <div class="foot">
   <b>数据来源</b>：最高人民法院官网 · 法答网精选答问（court.gov.cn）<br>
   本知识库为学习与研究用途整理，答疑意见著作权归最高人民法院及答疑专家所有；具体内容以官网原文为准。
-  <div class="ver" id="appVer">版本 v1.3.2 · 内容自动同步最高人民法院官网</div>
+  <div class="ver" id="appVer">版本 v1.3.3 · 内容自动同步最高人民法院官网 <button class="check-update" id="checkUpd" title="检查是否有新版本">⟳ 检查版本更新</button><span class="upd-tip" id="updTip"></span></div>
 </div>
 
 <script>
@@ -455,6 +459,24 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
   setTimeout(function(){
     try{ if(window.FADAVersion && typeof window.FADAVersion.check==='function') window.FADAVersion.check(); }catch(e){}
   }, 1200);
+
+  // 手动「检查版本更新」按钮
+  const chkBtn = document.getElementById('checkUpd');
+  const chkTip = document.getElementById('updTip');
+  if (chkBtn && chkTip) {
+    chkBtn.addEventListener('click', async function(){
+      chkBtn.disabled = true;
+      chkTip.textContent = '检查中…';
+      try {
+        const r = await window.FADAVersion.check(true);   // 静默，不让自动横幅干扰
+        if (!r || !r.ok) { chkTip.textContent = '检查失败，请稍后重试'; }
+        else if (r.newer) { chkTip.textContent = '发现新版本 v' + r.version + '，请下载安装'; }
+        else { chkTip.textContent = '已是最新版本 v' + r.current; }
+      } catch (e) { chkTip.textContent = '检查失败，请稍后重试'; }
+      setTimeout(function(){ chkTip.textContent = ''; }, 6000);
+      chkBtn.disabled = false;
+    });
+  }
 })();
 
   }

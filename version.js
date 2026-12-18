@@ -8,7 +8,7 @@
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.3.2';
+  var APP_VERSION = '1.3.3';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
@@ -68,11 +68,15 @@
     document.getElementById('verClose').onclick = function () { bar.style.display = 'none'; };
   }
 
-  function decide(info, base) {
-    if (info && info.version && cmp(info.version, APP_VERSION) > 0) showBanner(info, base);
+  function decide(info, base, silent) {
+    if (!info || !info.version) return { ok: false };
+    var newer = cmp(info.version, APP_VERSION) > 0;
+    if (newer && !silent) showBanner(info, base);
+    return { ok: true, version: info.version, current: APP_VERSION, newer: newer };
   }
 
-  async function check() {
+  // silent=true 时不弹横幅，只返回比较结果（供"检查版本更新"按钮显示状态）
+  async function check(silent) {
     // 网页版：同源读取，线上受 sharecode 鉴权需补参数
     if (!isNative()) {
       try {
@@ -83,9 +87,8 @@
           u += '&sharecode=' + encodeURIComponent(sc);
         }
         var resp = await fetch(u, { cache: 'no-store' });
-        decide(await resp.json(), './');
-      } catch (e) {}
-      return;
+        return decide(await resp.json(), './', silent);
+      } catch (e) { return { ok: false }; }
     }
     // APK：按候选地址依次尝试，任一成功即处理并停止
     for (var i = 0; i < CANDIDATES.length; i++) {
@@ -94,9 +97,10 @@
       try {
         var txt = await httpGet(base + sep + '_t=' + Date.now());
         var info = JSON.parse(txt);
-        if (info && info.version) { decide(info, base); return; }
+        if (info && info.version) return decide(info, base, silent);
       } catch (e) { /* 该地址不可用，尝试下一个 */ }
     }
+    return { ok: false };
   }
 
   window.FADAVersion = { check: check, current: APP_VERSION, candidates: CANDIDATES };
