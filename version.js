@@ -8,7 +8,7 @@
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.3.4';
+  var APP_VERSION = '1.3.5';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
@@ -41,6 +41,13 @@
       } catch (e) {}
     }
     return fetchText(url);
+  }
+  // 把候选基址拼成真正的 version.json 地址（保留 sharecode 等 query），并附加时间戳防缓存
+  function manifestUrl(base) {
+    var qi = base.indexOf('?');
+    var path = (qi >= 0 ? base.slice(0, qi) : base).replace(/\/$/, '') + '/version.json';
+    var query = qi >= 0 ? base.slice(qi + 1) : '';
+    return path + '?' + (query ? query + '&' : '') + '_t=' + Date.now();
   }
   function cmp(a, b) {
     var pa = String(a || '').split('.').map(Number), pb = String(b || '').split('.').map(Number);
@@ -104,9 +111,8 @@
     // APK：按候选地址依次尝试，任一成功即处理并停止
     for (var i = 0; i < CANDIDATES.length; i++) {
       var base = CANDIDATES[i];
-      var sep = base.indexOf('?') >= 0 ? '&' : '?';
       try {
-        var txt = await httpGet(base + sep + '_t=' + Date.now());
+        var txt = await httpGet(manifestUrl(base));
         var info = JSON.parse(txt);
         if (info && info.version) return decide(info, base, silent);
       } catch (e) { /* 该地址不可用，尝试下一个 */ }
