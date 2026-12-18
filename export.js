@@ -332,8 +332,9 @@
           '<button id="expTopClose" aria-label="关闭" style="width:32px;height:32px;flex:none;background:#eef2f7;color:#5b6674;border:0;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;">×</button>' +
         '</div>' +
         '<div id="expMain">' +
-          '<div style="font-size:13px;color:#5b6674;margin-bottom:6px;">下载范围</div>' +
+          '<div id="expRangeLabel" style="font-size:13px;color:#5b6674;margin-bottom:6px;">下载范围</div>' +
           '<select id="expRange" style="width:100%;padding:10px;border:1px solid #d8dee7;border-radius:8px;font-size:14px;margin-bottom:14px;"></select>' +
+          '<div id="expPickList" style="display:none;max-height:34vh;overflow:auto;border:1px solid #eef2f7;border-radius:8px;margin-bottom:14px;"></div>' +
           '<div style="display:flex;gap:10px;">' +
             '<button id="expGoPdf" style="flex:1;padding:12px;background:#1b3a5c;color:#fff;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">一键下载 PDF</button>' +
             '<button id="expGoMd" style="flex:1;padding:12px;background:#c9a227;color:#1b3a5c;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">一键下载 MD</button>' +
@@ -439,14 +440,31 @@
     var opts = '<option value="all">全部问答（' + all.length + '条）</option>';
     batches.forEach(function (b) { opts += '<option value="' + b + '">第' + b + '批</option>'; });
     sel.innerHTML = opts;
+    // 每次打开先复位"已锁定条目"预览，非勾选场景不显示
+    var plReset = document.getElementById('expPickList');
+    if (plReset) { plReset.style.display = 'none'; plReset.innerHTML = ''; }
     // 动态范围：勾选的 ID 列表 / 关键词，作为置顶选项注入
     window.__expDynamic = null;
     if (initialScope && initialScope.ids && initialScope.ids.length) {
       window.__expDynamic = { ids: initialScope.ids.slice(), label: initialScope.label || '' };
       var dynLabel = initialScope.label || ('已选 ' + initialScope.ids.length + ' 条');
-      sel.innerHTML = '<option value="__dynamic">' + escHtml(dynLabel) + '</option>' + opts;
+      // 勾选驱动：对象已确定，锁定为单一选项，不再让用户去批次下拉里重新选择
+      sel.innerHTML = '<option value="__dynamic">' + escHtml(dynLabel) + '（已锁定，不再选批次）</option>';
       sel.value = '__dynamic';
-      sel.disabled = false;
+      sel.disabled = true;
+      // 列出将要下载的条目，让用户核对"下载对象"
+      var idset = {}; initialScope.ids.forEach(function (i) { idset[String(i)] = 1; });
+      var picked = all.filter(function (x) { return idset[String(x.id)]; });
+      var pl = document.getElementById('expPickList');
+      var ph = '<div style="padding:9px 11px;font-size:12px;color:#5b6674;border-bottom:1px solid #eef2f7;">'
+        + '已锁定 <b style="color:#1b3a5c;">' + picked.length + '</b> 条勾选条目，仅下载以下内容：</div>';
+      picked.forEach(function (x, i) {
+        ph += '<div style="padding:7px 11px;font-size:12px;line-height:1.45;color:#33465e;border-bottom:1px solid #f3f6fa;">'
+          + (i + 1) + '. ' + escHtml(String(x.question).length > 46 ? String(x.question).slice(0, 46) + '…' : x.question)
+          + ' <span style="color:#98a1ab;">第' + x.batch + '批</span></div>';
+      });
+      pl.innerHTML = ph;
+      pl.style.display = 'block';
     } else if (initialScope && initialScope.kw) {
       window.__expDynamic = { kw: initialScope.kw };
       sel.innerHTML = '<option value="__dynamic">检索「' + escHtml(initialScope.kw) + '」的结果</option>' + opts;
