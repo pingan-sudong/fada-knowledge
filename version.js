@@ -8,7 +8,7 @@
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.3.5';
+  var APP_VERSION = '1.3.6';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
