@@ -705,6 +705,55 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   border:0;background:var(--zhu-soft);color:var(--zhu-deep);
   border-radius:.5rem;padding:.45rem .8rem;font-size:.78rem;cursor:pointer;min-height:2.4rem;
 }
+
+/* ===== PRD 补齐：阅读主题 / 检索排序 / 继续阅读 / 同步时间 ===== */
+/* 夜间/护眼主题：仅覆盖颜色变量，结构不变 */
+html[data-theme="eye"]{
+  --paper:#F2EAD8; --card:#FBF6E9; --line:#E0D5BC; --line-soft:#EAE1CC;
+  --ink:#3A3428; --ink-2:#6B624E; --ink-3:#9E947E;
+  --zhu:#8A6D3B; --zhu-deep:#6E5528; --zhu-soft:#EFE4CC; --zhu-line:#D6C49C;
+}
+html[data-theme="night"]{
+  --paper:#16181C; --card:#1E2126; --line:#333840; --line-soft:#282C33;
+  --ink:#E8EAED; --ink-2:#A8AFBA; --ink-3:#767F8C;
+  --zhu:#5FA8FF; --zhu-deep:#8CC2FF; --zhu-soft:#1C2B3D; --zhu-line:#33557D;
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);
+}
+html[data-theme="night"] .qanswer{color:#CBD1D9;}
+html[data-theme="night"] .qcard{box-shadow:none;}
+.upd-card,.set-card,.dl-workbench{transition:background .25s,border-color .25s;}
+
+/* 检索结果排序条 */
+.sort-bar{
+  display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;
+  padding:.7rem .85rem 0;font-size:.78rem;color:var(--ink-2);
+}
+.sort-bar .sb-label{color:var(--ink-3);margin-right:.15rem;}
+.sort-bar button{
+  border:1px solid var(--line);background:var(--card);color:var(--ink-2);
+  border-radius:.5rem;padding:.42rem .72rem;font-size:.78rem;cursor:pointer;min-height:2.4rem;
+}
+.sort-bar button.on{background:var(--zhu);border-color:var(--zhu);color:#fff;font-weight:700;}
+
+/* 继续阅读条 */
+.resume-bar{
+  display:flex;align-items:center;gap:.7rem;margin:0 .85rem .9rem;padding:.8rem .9rem;
+  background:var(--zhu-soft);border:1px solid var(--zhu-line);border-radius:.8rem;
+}
+.resume-bar .rb-ic{
+  width:2rem;height:2rem;flex:0 0 auto;border-radius:.6rem;background:var(--zhu);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:1rem;
+}
+.resume-bar .rb-txt{flex:1;min-width:0;}
+.resume-bar .rb-txt b{display:block;font-size:.84rem;color:var(--zhu-deep);}
+.resume-bar .rb-txt small{display:block;font-size:.72rem;color:var(--ink-2);margin-top:.15rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.resume-bar .rb-go{
+  border:0;background:var(--zhu);color:#fff;border-radius:.5rem;
+  padding:.5rem .8rem;font-size:.78rem;cursor:pointer;min-height:2.5rem;flex:0 0 auto;
+}
+/* 同步时间 */
+.sync-time{font-size:.72rem;color:var(--ink-3);margin-top:.55rem;}
 </style>
 </head>
 <body>
@@ -775,7 +824,21 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
         </div>
       </div>
 
+      <!-- 继续阅读（PRD：阅读位置记忆） -->
+      <div class="resume-bar" id="resumeBar" style="display:none">
+        <span class="rb-ic">↩</span>
+        <div class="rb-txt"><b>继续阅读</b><small id="resumeMeta"></small></div>
+        <button class="rb-go" id="resumeGo">继续</button>
+      </div>
+
       <!-- 搜索结果（命中时显示，带勾选下载） -->
+      <div class="sort-bar" id="sortBar" style="display:none">
+        <span class="sb-label">排序</span>
+        <button data-sort="default" class="on">默认</button>
+        <button data-sort="new">批次新→旧</button>
+        <button data-sort="old">批次旧→新</button>
+        <button data-sort="relevant">相关度</button>
+      </div>
       <div class="dl-toolbar search-dlbar" id="searchDlBar" style="display:none">
         <label class="dt-check"><input type="checkbox" id="searchSelAll"><span>全选本检索结果</span></label>
         <span class="dt-count" id="searchSelCount">已勾 0 条</span>
@@ -835,6 +898,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
             <button class="upd-btn" id="syncOnlineBtn">↻ 检查官网更新</button>
             <span class="upd-hint" id="syncOnlineHint"></span>
           </div>
+          <div class="sync-time" id="syncTime">最近同步：—</div>
         </div>
         <div class="upd-card">
           <h3>版本更新检查</h3>
@@ -854,6 +918,10 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
           <p style="margin-top:.7rem">调整正文行距。</p>
           <div class="seg-group" id="lineHeightGroup" style="margin-top:.5rem">
             <button data-lh="0">紧凑</button><button data-lh="1">标准</button><button data-lh="2">宽松</button>
+          </div>
+          <p style="margin-top:.7rem">阅读主题。</p>
+          <div class="seg-group" id="themeGroup" style="margin-top:.5rem">
+            <button data-theme="light">浅色</button><button data-theme="eye">护眼</button><button data-theme="night">夜间</button>
           </div>
         </div>
 
@@ -1001,7 +1069,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   const $=s=>document.querySelector(s);
   const $$=s=>Array.prototype.slice.call(document.querySelectorAll(s));
   let DATA=(window.FADA_DATA||[]).slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
-  const state={view:'home', kw:'', dim:'batch', batch:'全部批次', topic:'全部'};
+  const state={view:'home', kw:'', dim:'batch', batch:'全部批次', topic:'全部', sort:'default'};
   const PAGE=10;
 
   // ---- 收藏 / 搜索历史（localStorage，Web 与 APK WebView 均可用）----
@@ -1138,7 +1206,20 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   function searchList(kw){
     kw=(kw||'').trim(); if(!kw) return [];
     const low=kw.toLowerCase();
-    return DATA.filter(d=>(d.question+d.answer+d.batchTitle+d.topic+d.consultant+d.expert).toLowerCase().indexOf(low)>=0);
+    const list=DATA.filter(d=>(d.question+d.answer+d.batchTitle+d.topic+d.consultant+d.expert).toLowerCase().indexOf(low)>=0);
+    const sort=state.sort;
+    if(sort==='new') return list.slice().sort((a,b)=>b.batch-a.batch||String(a.id).localeCompare(String(b.id)));
+    if(sort==='old') return list.slice().sort((a,b)=>a.batch-b.batch||String(a.id).localeCompare(String(b.id)));
+    if(sort==='relevant'){
+      // 相关度：标题命中权重高于正文，命中次数多者优先
+      const score=d=>{
+        const q=String(d.question||'').toLowerCase(), a=String(d.answer||'').toLowerCase();
+        const cnt=(s)=>{let n=0,i=0;while((i=s.indexOf(low,i))>=0){n++;i+=low.length;}return n;};
+        return cnt(q)*3+cnt(a)+(q.indexOf(low)===0?5:0);
+      };
+      return list.slice().sort((a,b)=>score(b)-score(a)||b.batch-a.batch);
+    }
+    return list;
   }
 
   // ---- 视图切换 ----
@@ -1155,15 +1236,18 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   }
   function showResults(){
     const top=$('#homeTop'); if(top) top.style.display='none';
+    const rb=$('#resumeBar'); if(rb) rb.style.display='none';
     $('#feed-search').style.display='';
     const bar=$('#searchDlBar'); if(bar) bar.style.display='flex';
+    const sb=$('#sortBar'); if(sb) sb.style.display='flex';
     mount('search',searchList(state.kw),state.kw);
   }
   function showDiscover(){
     const top=$('#homeTop'); if(top) top.style.display='';
     $('#feed-search').style.display='none';
     const bar=$('#searchDlBar'); if(bar) bar.style.display='none';
-    renderDiscover(); $('#more-search').innerHTML='';
+    const sb=$('#sortBar'); if(sb) sb.style.display='none';
+    renderDiscover(); $('#more-search').innerHTML=''; renderResume();
   }
   // ---- 首页：最近更文（最新批次前 4 条） ----
   function renderHomeRecent(){
@@ -1185,6 +1269,57 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     if(wifi) wifi.checked=lsGetNum('fada_pref_wifi',0)===1;
     refreshStats();
   }
+  // ---- 阅读主题（浅色/护眼/夜间）----
+  function applyTheme(){
+    const t=lsGetV('fada_pref_theme','light');
+    document.documentElement.setAttribute('data-theme',t);
+    $$('#themeGroup button').forEach(b=>b.classList.toggle('on',b.dataset.theme===t));
+  }
+  // ---- 同步时间（PRD：同步状态展示）----
+  function renderSyncTime(){
+    const el=$('#syncTime'); if(!el) return;
+    const t=localStorage.getItem('fada_last_sync');
+    el.textContent='最近同步：'+(t?new Date(Number(t)).toLocaleString('zh-CN'):'—');
+  }
+  // ---- 阅读位置记忆（PRD：ReadingRecord）----
+  function lsGetV(k,d){ try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;} }
+  function saveReadPos(){
+    try{
+      localStorage.setItem('fada_read_pos',JSON.stringify({id:state.readId||'',scroll:window.scrollY||0,at:Date.now()}));
+    }catch(e){}
+  }
+  function renderResume(){
+    const bar=$('#resumeBar'); if(!bar) return;
+    const p=lsGetV('fada_read_pos',null);
+    if(!p||!p.id){ bar.style.display='none'; return; }
+    const d=DATA.find(x=>x.id===p.id);
+    if(!d){ bar.style.display='none'; return; }
+    const meta=$('#resumeMeta');
+    if(meta) meta.textContent='第'+d.batch+'批 · '+String(d.question||'').slice(0,26);
+    bar.style.display='flex';
+  }
+  function resumeRead(){
+    const p=lsGetV('fada_read_pos',null); if(!p||!p.id) return;
+    state.readId=p.id;
+    switchView('cate');
+    const idx=DATA.findIndex(x=>x.id===p.id);
+    if(idx>=0){ feeds.browse.shown=Math.max(PAGE,idx+1); paint('browse'); }
+    setTimeout(()=>{
+      const el=document.querySelector('#feed-browse #qa-'+p.id);
+      if(el){ el.classList.add('open'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
+      else if(p.scroll) window.scrollTo({top:p.scroll,behavior:'smooth'});
+    },160);
+  }
+  // 滚动时节流保存阅读位置（仅分类页有展开卡片时）
+  let readSaveTimer=null;
+  window.addEventListener('scroll',()=>{
+    if(state.view!=='cate') return;
+    const openCard=document.querySelector('#feed-browse .qcard.open');
+    if(!openCard) return;
+    state.readId=openCard.dataset.id;
+    clearTimeout(readSaveTimer);
+    readSaveTimer=setTimeout(saveReadPos,300);
+  },{passive:true});
   function lsGetNum(k,d){ try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;} }
   // ---- 阅读偏好：字号 / 行距 ----
   const FS=[0.94,1,1.12,1.28], LH=[1.7,1.95,2.2];
@@ -1201,6 +1336,19 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   document.addEventListener('click',e=>{
     const tab=e.target.closest('#tabbar button');
     if(tab){ switchView(tab.dataset.view); return; }
+    // ---- PRD：检索结果排序 ----
+    const sb=e.target.closest('#sortBar button');
+    if(sb){
+      $$('#sortBar button').forEach(b=>b.classList.toggle('on',b===sb));
+      state.sort=sb.dataset.sort;
+      if(state.kw) showResults();
+      return;
+    }
+    // ---- PRD：阅读主题切换 ----
+    const th=e.target.closest('#themeGroup button');
+    if(th){ lsSet('fada_pref_theme',th.dataset.theme); applyTheme(); toast('已切换'+th.textContent+'主题'); return; }
+    // ---- PRD：继续阅读 ----
+    if(e.target.closest('#resumeGo')){ resumeRead(); return; }
     // ---- IA 首页快捷入口（data-goto 走下方统一分支）----
     // 更新页：目录批次 → 跳分类页
     const ub=e.target.closest('[data-updbatch]');
@@ -1220,7 +1368,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
       const b=$('#updateBtn'), hint=$('#syncOnlineHint');
       if(hint) hint.textContent='正在检查…';
       if(b) b.click();
-      setTimeout(()=>{ if(hint) hint.textContent=''; },5000);
+      setTimeout(()=>{ if(hint) hint.textContent=''; renderSyncTime(); },5000);
       return;
     }
     // 设置页：缓存管理
@@ -1282,7 +1430,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
       return;
     }
     const exp=e.target.closest('[data-exp]');
-    if(exp){ const card=exp.closest('.qcard'); card.classList.toggle('open'); return; }
+    if(exp){ const card=exp.closest('.qcard'); card.classList.toggle('open'); if(card.classList.contains('open')){ state.readId=card.dataset.id; saveReadPos(); } return; }
     const cardTitle=e.target.closest('.qtitle');
     if(cardTitle){ cardTitle.closest('.qcard').classList.toggle('open'); return; }
     const cp=e.target.closest('[data-copy]');
@@ -1446,12 +1594,14 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     if(state.view==='fav') mount('fav',favList(),'');
     if(state.view==='home'&&state.kw) showResults();
     if(state.view==='upd'){ fillDlCtrls(); dlRender(); }
+    try{ localStorage.setItem('fada_last_sync',String(Date.now())); }catch(err){}
+    renderSyncTime(); renderResume();
     const ub=document.getElementById('ubText');
     if(ub&&e&&e.detail&&e.detail.count){ub.textContent='已自动同步 · 共 '+e.detail.count+' 条';ub.className='ub-text ok';}
   });
 
   // ---- 初始化 ----
-  refreshStats();renderChips();renderSide();renderDiscover();renderHomeRecent();renderUpdDir();renderSet();applyReadingPref();mount('browse',browseList(),'');
+  refreshStats();renderChips();renderSide();renderDiscover();renderHomeRecent();renderUpdDir();renderSet();applyReadingPref();applyTheme();renderSyncTime();renderResume();mount('browse',browseList(),'');
 
   // 分享锚点：#qa-<id> 直接定位并展开
   function jumpToHash(){
@@ -1461,7 +1611,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     state.kw='';$('#kw').value='';$('#clearBtn').classList.remove('show');
     switchView('cate');
     feeds.browse.shown=Math.max(PAGE,idx+1); paint('browse');
-    setTimeout(()=>{ const el=document.getElementById('qa-'+id);
+    setTimeout(()=>{ const el=document.querySelector('#feed-browse #qa-'+id)||document.getElementById('qa-'+id);
       if(el){el.classList.add('open');el.scrollIntoView({behavior:'smooth',block:'center'});} },120);
   }
   window.addEventListener('hashchange',jumpToHash);
