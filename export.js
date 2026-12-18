@@ -1,8 +1,9 @@
 /* 法答网精选答问知识库 —— 导出模块（PDF / Markdown）
- * 交互：点导出按钮 → 弹窗（选范围：全部/批次/本篇；选格式：PDF/MD）→ 一键下载
- *       → 实时进度条 → 完成后可「打开文件」。
+ * 交互：点导出按钮 → 弹窗（选范围：全部/批次/本篇）→ 一键下载 PDF/MD
+ *       → 实时进度条 → 完成后可「打开文件」；另有「已下载文件」入口可查看/再次打开。
  * 原生(APK)：JS 生成内容 → base64 分块 → nativePromise('FileExporter') 写文件 + FileProvider 打开。
  * 网页端：保留 Blob + <a download> 兜底。
+ * PDF：按 A4 页面高度把 canvas 切片成多页，保持文字原始比例（不再压成一页）。
  */
 (function () {
   'use strict';
@@ -19,7 +20,16 @@
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
   function safeName(s) { return String(s).replace(/[\\/:*?"<>|]/g, '_').slice(0, 40); }
-  function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fmtSize(n) {
+    n = Number(n) || 0;
+    return n < 1024 ? n + ' B' : (n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+  }
+  function fmtTime(ms) {
+    if (!ms) return '';
+    var d = new Date(Number(ms));
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
 
   function isNative() {
     var C = window.Capacitor;
@@ -57,6 +67,7 @@
   /* ---------------- 保存 + 打开（原生/网页双通道） ---------------- */
   function setStatus(t) { var el = document.getElementById('expStatus'); if (el) el.textContent = t; }
   function setProgress(pct) {
+    pct = Math.max(0, Math.min(100, Math.round(pct)));
     var bar = document.getElementById('expBar'), txt = document.getElementById('expPct');
     if (bar) bar.style.width = pct + '%';
     if (txt) txt.textContent = pct + '%';
@@ -74,7 +85,7 @@
           chain = chain.then(function () {
             return C.nativePromise('FileExporter', 'write', { chunk: b64.slice(idx * CH, (idx + 1) * CH) });
           }).then(function () {
-            setProgress(Math.round(basePct + spanPct * (idx + 1) / Math.max(total, 1)));
+            setProgress(basePct + spanPct * (idx + 1) / Math.max(total, 1));
           });
         })(i);
       }
@@ -100,11 +111,11 @@
     if (isNative()) {
       return saveNative(name, b64, mime, basePct, spanPct).then(function () {
         setStatus('已保存到下载目录，正在打开文件…');
-        return { opened: true };
+        return { opened: true, name: name, mime: mime };
       });
     }
     setStatus('已生成，正在下载…');
-    return saveWeb(name, b64, mime).then(function () { return { opened: false }; });
+    return saveWeb(name, b64, mime).then(function () { return { opened: false, name: name, mime: mime }; });
   }
 
   /* ---------------- Markdown ---------------- */
@@ -219,12 +230,28 @@
     return wrap;
   }
 
-  function canvasToPdf(canvas, doc, isFirst, W, H) {
-    var img = canvas.toDataURL('image/jpeg', 0.92);
-    if (!isFirst) doc.addPage();
-    var imgH = H * (canvas.height / canvas.width);
-    if (imgH > W * 1.414) imgH = W * 1.414;
-    doc.addImage(img, 'JPEG', 0, 0, W, imgH);
+  /* 把整块 canvas 按 A4 页面高度切片：每片一页，文字保持原始比例，内容不丢失。
+   * 关键修复：之前把整块压到一页（imgH 截断），导致文字挤成一团、超出丢失、PDF 无法查看。 */
+  function canvasToPdf(doc, canvas, isFirst, W, H) {
+    var cw = canvas.width, ch = canvas.height;
+    // A4 一页(image 宽=W)在 canvas 坐标系里对应的高度
+    var sliceH = Math.max(1, Math.floor(H * cw / W));
+    var y = 0, first = isFirst, added = 0;
+    while (y < ch) {
+      var h = Math.min(sliceH, ch - y);
+      var tmp = document.createElement('canvas');
+      tmp.width = cw; tmp.height = h;
+      var ctx = tmp.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cw, h);
+      ctx.drawImage(canvas, 0, y, cw, h, 0, 0, cw, h);
+      var img = tmp.toDataURL('image/jpeg', 0.92);
+      if (!first) doc.addPage();
+      // 图片宽铺满 W，高度按原始宽高比，绝不压缩
+      doc.addImage(img, 'JPEG', 0, 0, W, W * h / cw);
+      y += h; first = false; added++;
+    }
+    return added;
   }
 
   async function doPDF(scope) {
@@ -234,7 +261,7 @@
     var jsPDFCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!jsPDFCtor) throw new Error('PDF 组件未加载');
 
-    var CHUNK = 8;
+    var CHUNK = 6; // 每块渲染 6 条，避免单块 canvas 过高触发 WebView canvas 上限
     var chunks = [];
     for (var i = 0; i < r.list.length; i += CHUNK) chunks.push(r.list.slice(i, i + CHUNK));
     var doc = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -244,7 +271,7 @@
       for (var c = 0; c < chunks.length; c++) {
         node = makePrintNode(chunks[c], c === 0 ? r.title : r.title + '（续）', c === 0 ? r.subtitle : '');
         var canvas = await html2canvas(node, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
-        canvasToPdf(canvas, doc, c === 0, W, H);
+        canvasToPdf(doc, canvas, c === 0, W, H);
         document.body.removeChild(node); node = null;
         setProgress(Math.round(5 + 70 * (c + 1) / chunks.length));
         setStatus('正在生成 PDF（' + Math.round((c + 1) / chunks.length * 100) + '%）…');
@@ -268,33 +295,53 @@
     d.id = 'expDialog';
     d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(10,20,35,.55);display:none;align-items:center;justify-content:center;padding:18px;';
     d.innerHTML =
-      '<div style="width:100%;max-width:420px;background:#fff;border-radius:14px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit;color:#1b3a5c;">' +
-        '<div style="font-size:18px;font-weight:700;margin-bottom:4px;">导出文档</div>' +
-        '<div style="font-size:12px;color:#8492a3;margin-bottom:16px;">法答网精选答问 · 选择范围后一键下载</div>' +
-        '<div style="font-size:13px;color:#5b6674;margin-bottom:6px;">下载范围</div>' +
-        '<select id="expRange" style="width:100%;padding:10px;border:1px solid #d8dee7;border-radius:8px;font-size:14px;margin-bottom:16px;"></select>' +
-        '<div style="display:flex;gap:10px;">' +
-          '<button id="expGoPdf" style="flex:1;padding:12px;background:#1b3a5c;color:#fff;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">一键下载 PDF</button>' +
-          '<button id="expGoMd" style="flex:1;padding:12px;background:#c9a227;color:#1b3a5c;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">一键下载 MD</button>' +
+      '<div id="expCard" style="width:100%;max-width:440px;max-height:88vh;overflow:auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit;color:#1b3a5c;">' +
+        '<div style="display:flex;align-items:flex-start;gap:10px;">' +
+          '<div style="flex:1;">' +
+            '<div id="expTitle" style="font-size:18px;font-weight:700;margin-bottom:4px;">导出文档</div>' +
+            '<div style="font-size:12px;color:#8492a3;margin-bottom:14px;">法答网精选答问 · 选择范围后一键下载</div>' +
+          '</div>' +
+          '<button id="expTopClose" aria-label="关闭" style="width:32px;height:32px;flex:none;background:#eef2f7;color:#5b6674;border:0;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;">×</button>' +
         '</div>' +
-        '<div id="expProgWrap" style="display:none;margin-top:18px;">' +
-          '<div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6674;margin-bottom:6px;">' +
-            '<span id="expStatus">准备中…</span><span id="expPct">0%</span>' +
+        '<div id="expMain">' +
+          '<div style="font-size:13px;color:#5b6674;margin-bottom:6px;">下载范围</div>' +
+          '<select id="expRange" style="width:100%;padding:10px;border:1px solid #d8dee7;border-radius:8px;font-size:14px;margin-bottom:14px;"></select>' +
+          '<div style="display:flex;gap:10px;">' +
+            '<button id="expGoPdf" style="flex:1;padding:12px;background:#1b3a5c;color:#fff;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">一键下载 PDF</button>' +
+            '<button id="expGoMd" style="flex:1;padding:12px;background:#c9a227;color:#1b3a5c;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">一键下载 MD</button>' +
           '</div>' +
-          '<div style="height:8px;background:#eef2f7;border-radius:5px;overflow:hidden;">' +
-            '<div id="expBar" style="height:100%;width:0%;background:linear-gradient(90deg,#1b3a5c,#c9a227);transition:width .2s;"></div>' +
+          '<div id="expProgWrap" style="display:none;margin-top:18px;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:12px;color:#5b6674;margin-bottom:6px;">' +
+              '<span id="expStatus">准备中…</span><span id="expPct">0%</span>' +
+            '</div>' +
+            '<div style="height:8px;background:#eef2f7;border-radius:5px;overflow:hidden;">' +
+              '<div id="expBar" style="height:100%;width:0%;background:linear-gradient(90deg,#1b3a5c,#c9a227);transition:width .2s;"></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:10px;margin-top:14px;">' +
+              '<button id="expOpen" style="flex:1;padding:10px;background:#2e7d5b;color:#fff;border:0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;display:none;">打开文件</button>' +
+              '<button id="expClose" style="flex:1;padding:10px;background:#eef2f7;color:#5b6674;border:0;border-radius:8px;font-size:13px;cursor:pointer;">关闭</button>' +
+            '</div>' +
           '</div>' +
-          '<div style="display:flex;gap:10px;margin-top:14px;">' +
-            '<button id="expOpen" style="flex:1;padding:10px;background:#2e7d5b;color:#fff;border:0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;display:none;">打开文件</button>' +
-            '<button id="expClose" style="flex:1;padding:10px;background:#eef2f7;color:#5b6674;border:0;border-radius:8px;font-size:13px;cursor:pointer;">关闭</button>' +
+          '<div style="margin-top:16px;border-top:1px solid #eef2f7;padding-top:14px;">' +
+            '<button id="expListBtn" style="width:100%;padding:10px;background:#f5ecd2;color:#8a6d12;border:0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">📁 查看已下载文件</button>' +
           '</div>' +
+        '</div>' +
+        '<div id="expFileView" style="display:none;">' +
+          '<div id="expFileList" style="max-height:52vh;overflow:auto;margin-top:4px;"></div>' +
+          '<button id="expFileBack" style="width:100%;margin-top:12px;padding:10px;background:#eef2f7;color:#5b6674;border:0;border-radius:8px;font-size:13px;cursor:pointer;">返回</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(d);
-    document.getElementById('expClose').onclick = function () { d.style.display = 'none'; };
+
+    // 关闭：顶部 ×、底部关闭、点遮罩空白处
+    function close() { d.style.display = 'none'; }
+    document.getElementById('expTopClose').onclick = close;
+    document.getElementById('expClose').onclick = close;
+    d.addEventListener('click', function (e) { if (e.target === d) close(); });
+
     document.getElementById('expOpen').onclick = function () {
-      var name = document.getElementById('expDialog').getAttribute('data-name') || '';
-      var mime = document.getElementById('expDialog').getAttribute('data-mime') || 'application/pdf';
+      var name = d.getAttribute('data-name') || '';
+      var mime = d.getAttribute('data-mime') || 'application/pdf';
       if (isNative() && name) {
         window.Capacitor.nativePromise('FileExporter', 'open', { name: name, mime: mime }).catch(function () {});
         setStatus('正在打开文件…');
@@ -302,6 +349,55 @@
     };
     document.getElementById('expGoPdf').onclick = function () { run('pdf'); };
     document.getElementById('expGoMd').onclick = function () { run('md'); };
+
+    document.getElementById('expListBtn').onclick = showFiles;
+    document.getElementById('expFileBack').onclick = function () {
+      document.getElementById('expMain').style.display = 'block';
+      document.getElementById('expFileView').style.display = 'none';
+      document.getElementById('expTitle').textContent = '导出文档';
+    };
+  }
+
+  /* 已下载文件列表 */
+  function showFiles() {
+    document.getElementById('expMain').style.display = 'none';
+    document.getElementById('expFileView').style.display = 'block';
+    document.getElementById('expTitle').textContent = '已下载文件';
+    var box = document.getElementById('expFileList');
+    box.innerHTML = '<div style="font-size:13px;color:#8a929c;padding:10px 2px;">正在读取…</div>';
+    if (!isNative()) {
+      box.innerHTML = '<div style="font-size:13px;color:#8a929c;padding:10px 2px;">网页版请在浏览器下载管理中查看；APP 内可在此查看并打开已导出文件。</div>';
+      return;
+    }
+    window.Capacitor.nativePromise('FileExporter', 'list', {}).then(function (r) {
+      var files = (r && r.files) || [];
+      if (!files.length) {
+        box.innerHTML = '<div style="font-size:13px;color:#8a929c;padding:10px 2px;">下载目录暂无导出文件。保存位置：' + escHtml((r && r.dir) || '') + '</div>';
+        return;
+      }
+      var html = '<div style="font-size:11px;color:#98a1ab;margin-bottom:8px;word-break:break-all;">保存位置：' + escHtml((r && r.dir) || '') + '</div>';
+      files.forEach(function (f, i) {
+        html += '<div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef2f7;">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-size:13px;font-weight:600;color:#1b3a5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(f.name) + '</div>' +
+            '<div style="font-size:11px;color:#98a1ab;margin-top:2px;">' + fmtSize(f.size) + ' · ' + fmtTime(f.mtime) + '</div>' +
+          '</div>' +
+          '<button data-fi="' + i + '" class="expFileOpen" style="flex:none;padding:7px 12px;background:#2e7d5b;color:#fff;border:0;border-radius:7px;font-size:12px;cursor:pointer;">打开</button>' +
+        '</div>';
+      });
+      box.innerHTML = html;
+      var btns = box.querySelectorAll('.expFileOpen');
+      for (var k = 0; k < btns.length; k++) {
+        (function (btn) {
+          btn.onclick = function () {
+            var f = files[Number(btn.getAttribute('data-fi'))];
+            window.Capacitor.nativePromise('FileExporter', 'open', { name: f.name, mime: f.mime }).catch(function () {});
+          };
+        })(btns[k]);
+      }
+    }).catch(function (e) {
+      box.innerHTML = '<div style="font-size:13px;color:#c0392b;padding:10px 2px;">读取失败：' + escHtml((e && e.message) || '未知') + '</div>';
+    });
   }
 
   function showDialog(initialScope) {
@@ -327,11 +423,15 @@
       sel.value = 'all';
       sel.disabled = false;
     }
+    document.getElementById('expMain').style.display = 'block';
+    document.getElementById('expFileView').style.display = 'none';
+    document.getElementById('expTitle').textContent = '导出文档';
     document.getElementById('expProgWrap').style.display = 'none';
     document.getElementById('expOpen').style.display = 'none';
     document.getElementById('expBar').style.width = '0%';
     document.getElementById('expPct').textContent = '0%';
     document.getElementById('expStatus').textContent = '选择范围后，点上方「一键下载」按钮';
+    running = false;
     d.style.display = 'flex';
   }
 
@@ -351,16 +451,20 @@
     document.getElementById('expOpen').style.display = 'none';
     setProgress(0);
     var scope = currentScope();
-    var task = fmt === 'pdf' ? doPDF(scope) : doMD(scope);
-    Promise.resolve(task).then(function () {
+    var task;
+    try {
+      task = fmt === 'pdf' ? doPDF(scope) : doMD(scope);
+    } catch (e) {
+      running = false;
+      setStatus('❌ 失败：' + ((e && e.message) || '未知错误'));
+      return;
+    }
+    Promise.resolve(task).then(function (res) {
       running = false;
       setProgress(100);
       setStatus(isNative() ? '✅ 已完成，文件已保存到下载目录' : '✅ 已完成，文件已下载');
-      var r = resolveScope(scope);
-      var ext = fmt === 'pdf' ? 'pdf' : 'md';
-      var name = r ? r.base + '.' + ext : '';
       var d = document.getElementById('expDialog');
-      d.setAttribute('data-name', name);
+      d.setAttribute('data-name', (res && res.name) || '');
       d.setAttribute('data-mime', fmt === 'pdf' ? 'application/pdf' : 'text/markdown');
       document.getElementById('expOpen').style.display = isNative() ? 'inline-block' : 'none';
     }).catch(function (e) {
@@ -373,6 +477,7 @@
   window.FADAExport = {
     md: function (scope) { showDialog(scope || { all: true }); },
     pdf: function (scope) { showDialog(scope || { all: true }); },
+    files: function () { initDialog(); showFiles(); var d = document.getElementById('expDialog'); if (d) d.style.display = 'flex'; },
     count: function () { return getData().length; }
   };
 })();
