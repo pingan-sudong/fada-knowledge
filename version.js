@@ -80,10 +80,24 @@
         '<div style="font-size:14px;font-weight:700;">发现新版本 v' + esc(info.version) + '（当前 v' + APP_VERSION + '）</div>' +
         '<div style="font-size:12px;color:#c7d6e8;margin-top:3px;">' + esc(notes) + '</div>' +
       '</div>' +
-      (apkUrl ? '<a href="' + esc(apkUrl).replace(/"/g, '&quot;') + '" download style="background:#c9a227;color:#1b3a5c;font-weight:700;font-size:14px;text-decoration:none;padding:10px 20px;border-radius:7px;white-space:nowrap;">下载安装新版</a>' : '') +
+      (apkUrl ? '<a id="verDownload" href="' + esc(apkUrl).replace(/"/g, '&quot;') + '" download style="background:#c9a227;color:#1b3a5c;font-weight:700;font-size:14px;text-decoration:none;padding:10px 20px;border-radius:7px;white-space:nowrap;cursor:pointer;">下载安装新版</a>' : '') +
       '<button id="verClose" style="background:transparent;border:1px solid #6a86a6;color:#c7d6e8;font-size:13px;padding:9px 14px;border-radius:7px;cursor:pointer;">稍后</button>';
     document.body.appendChild(bar);
     document.getElementById('verClose').onclick = function () { bar.style.display = 'none'; };
+    var dlink = document.getElementById('verDownload');
+    if (dlink && apkUrl) {
+      dlink.addEventListener('click', function (e) {
+        // 安卓 WebView 不支持 <a download>；Capacitor 6 也无 window.open(_system) 桥接。
+        // 原生环境改为页面导航到外部 APK 地址，触发 WebView 的 shouldOverrideUrlLoading
+        // → launchIntent → Intent.ACTION_VIEW，调起系统浏览器下载。
+        if (isNative()) {
+          e.preventDefault();
+          try { location.href = encodeURI(apkUrl); }
+          catch (err) { window.open(apkUrl, '_blank'); }
+        }
+        // 网页环境保留默认 download 行为
+      });
+    }
   }
 
   function decide(info, base, silent) {
