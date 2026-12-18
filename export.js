@@ -191,6 +191,15 @@
       title = '法答网精选答问（检索「' + scope.kw + '」）';
       subtitle = '关键词「' + scope.kw + '」匹配 ' + list.length + ' 条';
       base = '法答网精选答问_检索_' + safeName(scope.kw) + '_' + list.length + '条_' + today();
+    } else if (scope.topic) {
+      // 按主题/部门法导出：跨批次把该主题的全部问答打包
+      list = all.filter(function (x) { return x.topic === scope.topic; });
+      if (!list.length) return null;
+      var bset = {}; list.forEach(function (x) { bset[x.batch] = 1; });
+      var nb = Object.keys(bset).length;
+      title = '法答网精选答问 · ' + scope.topic + '专题';
+      subtitle = scope.topic + '　共 ' + list.length + ' 条 · 跨 ' + nb + ' 个批次';
+      base = '法答网精选答问_' + safeName(scope.topic) + '_' + list.length + '条_' + today();
     } else if (scope.batch) {
       list = all.filter(function (q) { return q.batch == scope.batch; });
       if (!list.length) return null;
@@ -441,6 +450,13 @@
     } else if (initialScope && initialScope.kw) {
       window.__expDynamic = { kw: initialScope.kw };
       sel.innerHTML = '<option value="__dynamic">检索「' + escHtml(initialScope.kw) + '」的结果</option>' + opts;
+      sel.value = '__dynamic';
+      sel.disabled = false;
+    } else if (initialScope && initialScope.topic) {
+      var tl = all.filter(function (x) { return x.topic === initialScope.topic; });
+      var tbs = {}; tl.forEach(function (x) { tbs[x.batch] = 1; });
+      window.__expDynamic = { topic: initialScope.topic };
+      sel.innerHTML = '<option value="__dynamic">' + escHtml(initialScope.topic) + '专题（' + tl.length + '条 · 跨' + Object.keys(tbs).length + '批）</option>' + opts;
       sel.value = '__dynamic';
       sel.disabled = false;
     } else if (initialScope && initialScope.qa) {

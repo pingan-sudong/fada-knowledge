@@ -466,6 +466,11 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
 /* 下载中心：提示文字 */
 .dl-primary .dl-hint{font-size:.78rem;color:var(--ink-2);margin:-.35rem 0 .8rem;line-height:1.6;}
 .export-line button:disabled{opacity:.42;cursor:not-allowed;}
+.exp-preview{
+  font-size:.75rem;color:var(--zhu-deep);background:var(--zhu-soft);
+  border:1px solid var(--zhu-line);border-radius:.5rem;padding:.4rem .6rem;margin-top:.55rem;
+  font-family:var(--mono);
+}
 
 /* 全局页脚 */
 .foot{
@@ -597,6 +602,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
             <button id="expPdf">⬇ PDF</button>
             <button id="expMd" class="ghost">⬇ MD</button>
           </div>
+          <div class="exp-preview" id="expPreview">将导出 182 条 · 跨 41 个批次</div>
           <div class="export-busy" id="exportBusy"><span class="spin"></span><span id="exportBusyText">正在生成…</span></div>
         </div>
         <div class="me-card">
@@ -951,11 +957,41 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   const expScope=$('#expScope');
   function fillExpScope(){
     const cur=expScope.value||'all';
-    expScope.innerHTML='<option value="all">全部问答（'+DATA.length+'条）</option>'+allBatches().map(b=>`<option value="${b}">第${b}批</option>`).join('');
+    // 按主题统计条数与跨批次数，让用户一眼看到"劳动 7条·跨3批"
+    const topicOpt=allTopics().map(t=>{
+      const rows=DATA.filter(d=>d.topic===t);
+      const nb=new Set(rows.map(d=>d.batch)).size;
+      return `<option value="t:${esc(t)}">${esc(t)}（${rows.length}条 · 跨${nb}批）</option>`;
+    }).join('');
+    expScope.innerHTML=
+      '<option value="all">📚 全部问答（'+DATA.length+'条）</option>'+
+      '<optgroup label="按批次">' + allBatches().map(b=>{
+        const n=DATA.filter(d=>d.batch==b).length;
+        return `<option value="b:${b}">第${b}批（${n}条）</option>`;
+      }).join('') + '</optgroup>'+
+      '<optgroup label="按主题/部门法 · 跨批次打包">' + topicOpt + '</optgroup>';
     expScope.value=cur;
+    updateExpPreview();
   }
   fillExpScope();
-  function scopeArg(){ const v=expScope.value; return v==='all'?{all:true}:{batch:v}; }
+  // 下拉变更时实时预览将下载的条数与跨批次数
+  expScope.addEventListener('change',updateExpPreview);
+  function updateExpPreview(){
+    const el=$('#expPreview'); if(!el) return;
+    const v=expScope.value; let rows=[];
+    if(v==='all') rows=DATA;
+    else if(v.indexOf('t:')===0) rows=DATA.filter(d=>d.topic===v.slice(2));
+    else if(v.indexOf('b:')===0) rows=DATA.filter(d=>d.batch==v.slice(2));
+    const nb=new Set(rows.map(d=>d.batch)).size;
+    el.textContent=`将导出 ${rows.length} 条 · 跨 ${nb} 个批次`;
+  }
+  function scopeArg(){
+    const v=expScope.value;
+    if(v==='all') return {all:true};
+    if(v.indexOf('t:')===0) return {topic:v.slice(2)};
+    if(v.indexOf('b:')===0) return {batch:v.slice(2)};
+    return {all:true};
+  }
   $('#expPdf').onclick=()=>window.FADAExport.pdf(scopeArg());
   $('#expMd').onclick=()=>window.FADAExport.md(scopeArg());
 
