@@ -310,8 +310,8 @@ body{
 .qsec::before{content:'';width:.9rem;height:2px;background:var(--zhu);}
 /* 正文：流体字号 + 舒适阅读行高，长文不两端对齐 */
 .qanswer{
-  font-size:clamp(1rem,.95rem + .22vw,1.12rem);
-  color:#333B42;line-height:1.95;white-space:pre-wrap;word-break:break-word;
+  font-size:calc(clamp(1rem,.95rem + .22vw,1.12rem) * var(--fs-mul,1));
+  color:#333B42;line-height:var(--lh-val,1.95);white-space:pre-wrap;word-break:break-word;
   text-align:left;overflow-wrap:anywhere;
 }
 .qpersons{
@@ -618,8 +618,9 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
 /* Tab 图标用 SVG，填充跟随状态（SF Symbols 风格） */
 .tabbar .ti svg{width:1.3rem;height:1.3rem;display:block;fill:var(--ink-3);stroke:var(--ink-3);}
 .tabbar button.active .ti svg{fill:var(--zhu);stroke:var(--zhu);}
-.tabbar button[data-view="search"] .ti svg,
-.tabbar button[data-view="dl"] .ti svg{fill:none;}
+.tabbar button[data-view="home"] .ti svg,
+.tabbar button[data-view="upd"] .ti svg,
+.tabbar button[data-view="set"] .ti svg{fill:none;}
 
 /* 窄屏：搜索栏下载按钮与下载工具栏再收紧 */
 @media(max-width:26rem){
@@ -632,6 +633,77 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;
     transition-duration:.01ms !important;scroll-behavior:auto !important;}
+}
+
+/* ===== 信息架构：首页 / 分类 / 更新 / 设置 ===== */
+.home-top{padding:.9rem .85rem .2rem;}
+.home-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr));gap:.7rem;margin:.1rem 0 1.25rem;}
+.quick-item{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;
+  padding:1rem .5rem;background:var(--card);border:1px solid var(--line);border-radius:.9rem;
+  box-shadow:var(--shadow);cursor:pointer;transition:.22s var(--spring);min-height:5.5rem;
+}
+.quick-item:hover{transform:translateY(-3px);border-color:var(--zhu-line);box-shadow:var(--shadow-up);}
+.quick-item:active{transform:scale(.97);}
+.quick-item .qi{
+  width:2.35rem;height:2.35rem;border-radius:.7rem;background:var(--zhu-soft);color:var(--zhu);
+  display:flex;align-items:center;justify-content:center;font-size:1.2rem;
+}
+.quick-item b{font-size:.82rem;color:var(--ink);}
+.home-sec{margin-bottom:1.25rem;}
+.home-sec>.disc-title{padding:0 .1rem .6rem;}
+.home-feed{grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));padding:0;gap:.8rem;}
+
+.upd-wrap,.set-wrap{width:min(100%,64rem);margin:0 auto;padding:1rem .85rem 1.5rem;}
+.upd-card,.set-card{
+  background:var(--card);border:1px solid var(--line);border-radius:.9rem;
+  padding:1rem;margin-bottom:.85rem;box-shadow:var(--shadow);
+}
+.upd-card h3,.set-card h3{
+  font-size:.9rem;font-weight:700;color:var(--ink);margin-bottom:.7rem;
+  display:flex;align-items:center;gap:.5rem;
+}
+.upd-card h3::before,.set-card h3::before{content:'';width:3px;height:.9rem;background:var(--zhu);border-radius:2px;}
+.upd-card p,.set-card p{font-size:.78rem;color:var(--ink-2);line-height:1.7;}
+.upd-btnrow{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.75rem;}
+.upd-btn{
+  border:1px solid var(--zhu-line);background:var(--zhu-soft);color:var(--zhu-deep);
+  border-radius:.55rem;padding:.55rem .9rem;font-size:.8rem;cursor:pointer;min-height:2.6rem;
+}
+.upd-btn:hover{background:var(--zhu);color:#fff;}
+.upd-btn:disabled{opacity:.6;cursor:wait;}
+.upd-hint{font-size:.75rem;color:var(--zhu-deep);margin-left:.6rem;}
+.seg-group{display:flex;gap:.4rem;flex-wrap:wrap;}
+.seg-group button{
+  border:1px solid var(--line);background:var(--paper);color:var(--ink-2);
+  border-radius:.5rem;padding:.5rem .85rem;font-size:.8rem;cursor:pointer;min-height:2.6rem;
+}
+.seg-group button.on{background:var(--zhu);border-color:var(--zhu);color:#fff;font-weight:700;}
+.set-row{
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:.7rem 0;border-bottom:1px solid var(--line-soft);
+}
+.set-row:last-child{border-bottom:0;}
+.set-row>div{min-width:0;}
+.set-row b{display:block;font-size:.85rem;color:var(--ink);}
+.set-row small{display:block;font-size:.72rem;color:var(--ink-3);margin-top:.25rem;line-height:1.5;}
+.sw{position:relative;width:2.9rem;height:1.65rem;flex:0 0 auto;}
+.sw input{opacity:0;width:0;height:0;position:absolute;}
+.sw span{position:absolute;inset:0;background:#D5D9E0;border-radius:1rem;cursor:pointer;transition:.25s;}
+.sw span::after{
+  content:'';position:absolute;width:1.25rem;height:1.25rem;left:.2rem;top:.2rem;
+  background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.25s;
+}
+.sw input:checked+span{background:var(--zhu);}
+.sw input:checked+span::after{transform:translateX(1.25rem);}
+.sub-head{
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:.85rem 1rem;border-bottom:1px solid var(--line);background:var(--card);
+}
+.sub-head b{font-size:1rem;color:var(--ink);}
+.sub-head button{
+  border:0;background:var(--zhu-soft);color:var(--zhu-deep);
+  border-radius:.5rem;padding:.45rem .8rem;font-size:.78rem;cursor:pointer;min-height:2.4rem;
 }
 </style>
 </head>
@@ -675,8 +747,47 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
 
   <main class="views">
 
-    <!-- ===== 浏览：阅读器三栏（导航 / 正文 / 关键词） ===== -->
-    <section class="view active" id="view-browse">
+    <!-- ===== 首页：搜索 / 最近更新 / 最近更文 / 快捷入口 ===== -->
+    <section class="view active" id="view-home">
+      <div class="home-top" id="homeTop">
+        <!-- 发现：最近搜索 + 热门部门法 -->
+        <div class="discover" id="discover">
+          <div class="disc-block" id="histBlock" style="display:none">
+            <div class="disc-title"><span>最近搜索</span><button class="clr" id="histClear">清空</button></div>
+            <div class="chip-cloud" id="histChips"></div>
+          </div>
+          <div class="disc-block">
+            <div class="disc-title"><span>热门部门法</span></div>
+            <div class="chip-cloud" id="hotChips"></div>
+          </div>
+        </div>
+        <!-- 快捷入口宫格 -->
+        <div class="home-quick">
+          <button class="quick-item" data-goto="cate"><span class="qi">▦</span><b>分类浏览</b></button>
+          <button class="quick-item" data-goto="upd"><span class="qi">↻</span><b>更新中心</b></button>
+          <button class="quick-item" data-goto="fav"><span class="qi">☆</span><b>我的收藏</b></button>
+          <button class="quick-item" data-goto="upd"><span class="qi">Aa</span><b>字号行距</b></button>
+        </div>
+        <!-- 最近更文 -->
+        <div class="home-sec" id="homeRecentSec">
+          <div class="disc-title"><span>最近更文</span><button class="clr" data-goto="cate">查看全部 ›</button></div>
+          <div class="feed home-feed" id="feed-recent"></div>
+        </div>
+      </div>
+
+      <!-- 搜索结果（命中时显示，带勾选下载） -->
+      <div class="dl-toolbar search-dlbar" id="searchDlBar" style="display:none">
+        <label class="dt-check"><input type="checkbox" id="searchSelAll"><span>全选本检索结果</span></label>
+        <span class="dt-count" id="searchSelCount">已勾 0 条</span>
+        <button class="dt-btn" id="searchDlPdf" disabled>⬇ PDF</button>
+        <button class="dt-btn ghost" id="searchDlMd" disabled>⬇ MD</button>
+      </div>
+      <div class="feed" id="feed-search" style="display:none"></div>
+      <div class="more-box" id="more-search"></div>
+    </section>
+
+    <!-- ===== 分类：三栏阅读器（目录 / 正文 / 关键词） ===== -->
+    <section class="view" id="view-cate">
       <div class="reader">
         <aside class="reader-nav">
           <div class="rn-head"><span class="rn-mark"></span>目录</div>
@@ -709,82 +820,126 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
       </div>
     </section>
 
-    <!-- ===== 检索 ===== -->
-    <section class="view" id="view-search">
-      <div class="discover" id="discover">
-        <div class="disc-block" id="histBlock" style="display:none">
-          <div class="disc-title"><span>最近搜索</span><button class="clr" id="histClear">清空</button></div>
-          <div class="chip-cloud" id="histChips"></div>
+    <!-- ===== 更新：目录 / 在线同步 / 版本检查 / 勾选下载 / 字号行距 ===== -->
+    <section class="view" id="view-upd">
+      <div class="upd-wrap">
+        <div class="upd-card">
+          <h3>目录</h3>
+          <p>点选批次，进入分类页按目录阅读。</p>
+          <div class="chip-cloud" id="updDir" style="margin-top:.7rem"></div>
         </div>
-        <div class="disc-block">
-          <div class="disc-title"><span>热门部门法</span></div>
-          <div class="chip-cloud" id="hotChips"></div>
+        <div class="upd-card">
+          <h3>在线内容同步</h3>
+          <p>增量同步法答网官网最新答问批次。</p>
+          <div class="upd-btnrow">
+            <button class="upd-btn" id="syncOnlineBtn">↻ 检查官网更新</button>
+            <span class="upd-hint" id="syncOnlineHint"></span>
+          </div>
+        </div>
+        <div class="upd-card">
+          <h3>版本更新检查</h3>
+          <p>检查并安装最新版 Android App。</p>
+          <div class="upd-btnrow">
+            <button class="upd-btn" id="checkUpd">⟳ 检查版本更新</button>
+            <span class="upd-hint" id="updTip"></span>
+          </div>
+          <span class="upd-tip" id="appVer" style="display:block;margin-top:.6rem">版本 v1.3.7</span>
+        </div>
+        <div class="upd-card">
+          <h3>字号与行距</h3>
+          <p>调整答疑正文的阅读字号。</p>
+          <div class="seg-group" id="fontSizeGroup" style="margin-top:.7rem">
+            <button data-fs="0">小</button><button data-fs="1">标准</button><button data-fs="2">大</button><button data-fs="3">特大</button>
+          </div>
+          <p style="margin-top:.7rem">调整正文行距。</p>
+          <div class="seg-group" id="lineHeightGroup" style="margin-top:.5rem">
+            <button data-lh="0">紧凑</button><button data-lh="1">标准</button><button data-lh="2">宽松</button>
+          </div>
+        </div>
+
+        <!-- 勾选下载工作区（唯一批量下载入口） -->
+        <div class="dl-workbench">
+          <div class="dw-head">
+            <h3>勾选下载</h3>
+            <p class="dw-hint">选择范围 → 勾选问答 → 一键打包为 PDF / Markdown</p>
+          </div>
+          <div class="dw-step"><span class="dw-num">1</span> 选择下载范围</div>
+          <div class="dw-filter">
+            <div class="dw-tabs" id="dlModeTabs">
+              <button data-mode="all" class="active">全部</button>
+              <button data-mode="batch">按批次</button>
+              <button data-mode="topic">按主题</button>
+              <button data-mode="kw">按关键词</button>
+            </div>
+            <div class="dw-ctrl" id="dlCtrlBatch" style="display:none">
+              <select id="dlBatchSel" aria-label="选择批次"></select>
+            </div>
+            <div class="dw-ctrl" id="dlCtrlTopic" style="display:none">
+              <select id="dlTopicSel" aria-label="选择主题"></select>
+            </div>
+            <div class="dw-ctrl" id="dlCtrlKw" style="display:none">
+              <input type="text" id="dlKw" placeholder="输入关键词，如 劳动合同" autocomplete="off">
+              <button id="dlKwGo">筛选</button>
+            </div>
+          </div>
+          <div class="dw-count" id="dlCount">筛选结果 — 条</div>
+          <div class="dw-step"><span class="dw-num">2</span> 勾选要下载的问答</div>
+          <div class="dl-pickbar">
+            <label class="dt-check"><input type="checkbox" id="dlSelectAll"><span>全选当前筛选结果</span></label>
+            <span class="dt-count" id="dlSelCount">已勾 0 条</span>
+          </div>
+          <div class="feed dl-feed" id="feed-dl"></div>
+          <div class="dl-pager" id="dlPager"></div>
+          <div class="dl-actionbar" id="dlActionBar">
+            <div class="ab-info"><b id="dlFinalCount">已选 0 条</b><span id="dlFinalHint">勾选后可打包下载</span></div>
+            <div class="ab-btns">
+              <button class="dt-btn" id="dlGoPdf" disabled>⬇ PDF</button>
+              <button class="dt-btn ghost" id="dlGoMd" disabled>⬇ MD</button>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="dl-toolbar search-dlbar" id="searchDlBar" style="display:none">
-        <label class="dt-check"><input type="checkbox" id="searchSelAll"><span>全选本检索结果</span></label>
-        <span class="dt-count" id="searchSelCount">已勾 0 条</span>
-        <button class="dt-btn" id="searchDlPdf" disabled>⬇ PDF</button>
-        <button class="dt-btn ghost" id="searchDlMd" disabled>⬇ MD</button>
-      </div>
-      <div class="feed" id="feed-search" style="display:none"></div>
-      <div class="more-box" id="more-search"></div>
     </section>
 
-    <!-- ===== 收藏 ===== -->
-    <section class="view" id="view-fav">
-      <div class="feed" id="feed-fav"></div>
-      <div class="more-box" id="more-fav"></div>
-    </section>
-
-    <!-- ===== 下载中心（唯一问答下载入口：选范围 → 勾选 → 打包） ===== -->
-    <section class="view" id="view-dl">
-      <div class="dl-workbench">
-        <div class="dw-head">
-          <h3>下载中心</h3>
-          <p class="dw-hint">选择范围 → 勾选问答 → 一键打包为 PDF / Markdown</p>
-        </div>
-
-        <div class="dw-step"><span class="dw-num">1</span> 选择下载范围</div>
-        <div class="dw-filter">
-          <div class="dw-tabs" id="dlModeTabs">
-            <button data-mode="all" class="active">全部</button>
-            <button data-mode="batch">按批次</button>
-            <button data-mode="topic">按主题</button>
-            <button data-mode="kw">按关键词</button>
-          </div>
-          <div class="dw-ctrl" id="dlCtrlBatch" style="display:none">
-            <select id="dlBatchSel" aria-label="选择批次"></select>
-          </div>
-          <div class="dw-ctrl" id="dlCtrlTopic" style="display:none">
-            <select id="dlTopicSel" aria-label="选择主题"></select>
-          </div>
-          <div class="dw-ctrl" id="dlCtrlKw" style="display:none">
-            <input type="text" id="dlKw" placeholder="输入关键词，如 劳动合同" autocomplete="off">
-            <button id="dlKwGo">筛选</button>
+    <!-- ===== 设置：自动更新 / 下载网络策略 / 缓存管理 / 关于版本 ===== -->
+    <section class="view" id="view-set">
+      <div class="set-wrap">
+        <div class="set-card">
+          <h3>自动更新</h3>
+          <div class="set-row">
+            <div><b>启动时自动检查版本</b><small>打开应用时静默检查是否有新版本</small></div>
+            <label class="sw"><input type="checkbox" id="setAutoSync"><span></span></label>
           </div>
         </div>
-        <div class="dw-count" id="dlCount">筛选结果 — 条</div>
-
-        <div class="dw-step"><span class="dw-num">2</span> 勾选要下载的问答</div>
-        <div class="dl-pickbar">
-          <label class="dt-check"><input type="checkbox" id="dlSelectAll"><span>全选当前筛选结果</span></label>
-          <span class="dt-count" id="dlSelCount">已勾 0 条</span>
-        </div>
-        <div class="feed dl-feed" id="feed-dl"></div>
-        <div class="dl-pager" id="dlPager"></div>
-
-        <div class="dl-actionbar" id="dlActionBar">
-          <div class="ab-info"><b id="dlFinalCount">已选 0 条</b><span id="dlFinalHint">勾选后可打包下载</span></div>
-          <div class="ab-btns">
-            <button class="dt-btn" id="dlGoPdf" disabled>⬇ PDF</button>
-            <button class="dt-btn ghost" id="dlGoMd" disabled>⬇ MD</button>
+        <div class="set-card">
+          <h3>下载网络策略</h3>
+          <div class="set-row">
+            <div><b>大文件下载提示</b><small>导出超过 50 条时提示确认（网页端）</small></div>
+            <label class="sw"><input type="checkbox" id="setWifiOnly"><span></span></label>
           </div>
         </div>
-      </div>
-
-      <div class="me" style="margin-top:1.15rem">
-        <div class="me-card">
+        <div class="set-card">
+          <h3>缓存管理</h3>
+          <div class="set-row">
+            <div><b>搜索历史</b><small>当前 <span id="setHistN">0</span> 条</small></div>
+            <button class="upd-btn" id="clearHistBtn">清空</button>
+          </div>
+          <div class="set-row">
+            <div><b>我的收藏</b><small>当前 <span id="setFavN">0</span> 条</small></div>
+            <button class="upd-btn" id="clearFavBtn">清空</button>
+          </div>
+        </div>
+        <div class="set-card">
+          <h3>关于版本</h3>
+          <div class="set-row"><div><b id="setVer">版本 v1.3.7</b><small>数据来源：最高人民法院官网 · 法答网精选答问</small></div></div>
+          <p style="margin-top:.6rem">本知识库为学习研究整理，答疑意见著作权归最高人民法院及答疑专家所有；以官网原文为准。</p>
+          <div class="me-grid" style="margin-top:.9rem">
+            <div class="me-stat"><b id="meQa">—</b><span>问答总数</span></div>
+            <div class="me-stat"><b id="meBatch">—</b><span>批次</span></div>
+            <div class="me-stat"><b id="meTopic">—</b><span>部门法</span></div>
+          </div>
+        </div>
+        <div class="set-card">
           <h3>成品下载</h3>
           <div class="res-links">
             <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE_%E5%85%A8%E9%87%8F_182%E6%9D%A1_2026-12-18.pdf" download>📕 全量 PDF</a>
@@ -793,18 +948,15 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
             <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_%E4%BA%8C%E7%BB%B4%E7%A0%81%E5%AE%A3%E4%BC%A0%E5%9B%BE.png" download>🔳 宣传二维码</a>
             <a href="./releases/%E6%B3%95%E7%AD%94%E7%BD%91%E7%9F%A5%E8%AF%86%E5%BA%93_%E7%BD%91%E9%A1%B5%E7%89%88%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" download>📖 使用说明</a>
           </div>
-          <div class="ver-line" style="margin-top:14px">
-            <span class="v" id="appVer">版本 v1.3.7</span>
-            <button class="check-upd" id="checkUpd">⟳ 检查版本更新</button>
-          </div>
-          <span class="upd-tip" id="updTip"></span>
-        </div>
-        <div class="me-grid">
-          <div class="me-stat"><b id="meQa">—</b><span>问答总数</span></div>
-          <div class="me-stat"><b id="meBatch">—</b><span>批次</span></div>
-          <div class="me-stat"><b id="meTopic">—</b><span>部门法</span></div>
         </div>
       </div>
+    </section>
+
+    <!-- ===== 收藏（从首页入口进入） ===== -->
+    <section class="view" id="view-fav">
+      <div class="sub-head"><b>我的收藏</b><button data-goto="home">‹ 返回首页</button></div>
+      <div class="feed" id="feed-fav"></div>
+      <div class="more-box" id="more-fav"></div>
     </section>
 
   </main>
@@ -817,14 +969,14 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
 
 <!-- 底部导航：纯内容分类，遵循 Apple HIG（单字标签 / SF Symbols 风格图标 / 可见不隐藏） -->
 <nav class="tabbar" id="tabbar">
-  <button data-view="browse" class="active">
-    <span class="ti"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg></span>浏览</button>
-  <button data-view="search">
-    <span class="ti"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke-width="2"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke-width="2" stroke-linecap="round"/></svg></span>检索</button>
-  <button data-view="fav">
-    <span class="ti"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" stroke-width="1.6" stroke-linejoin="round"/></svg></span>收藏<span class="badge" id="favBadge">0</span></button>
-  <button data-view="dl">
-    <span class="ti"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke-width="2" stroke-linecap="round"/></svg></span>下载</button>
+  <button data-view="home" class="active">
+    <span class="ti"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 9.5V20h13V9.5M9.5 20v-6h5v6" fill="none" stroke-width="1.8" stroke-linejoin="round"/></svg></span>首页</button>
+  <button data-view="cate">
+    <span class="ti"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span>分类</button>
+  <button data-view="upd">
+    <span class="ti"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>更新</button>
+  <button data-view="set">
+    <span class="ti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg></span>设置</button>
 </nav>
 
 <script>
@@ -849,7 +1001,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   const $=s=>document.querySelector(s);
   const $$=s=>Array.prototype.slice.call(document.querySelectorAll(s));
   let DATA=(window.FADA_DATA||[]).slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
-  const state={view:'browse', kw:'', dim:'batch', batch:'全部批次', topic:'全部'};
+  const state={view:'home', kw:'', dim:'batch', batch:'全部批次', topic:'全部'};
   const PAGE=10;
 
   // ---- 收藏 / 搜索历史（localStorage，Web 与 APK WebView 均可用）----
@@ -885,7 +1037,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   function allTopics(){ return [...new Set(DATA.map(d=>d.topic))]; }
   function refreshStats(){
     const q=DATA.length, b=allBatches().length, t=allTopics().length;
-    [['#statQa',q],['#statBatch',b],['#meQa',q],['#meBatch',b],['#meTopic',t],['#rsQa',q],['#rsBatch',b],['#rsTopic',t]].forEach(([sel,v])=>{const e=$(sel);if(e)e.textContent=v;});
+    [['#statQa',q],['#statBatch',b],['#meQa',q],['#meBatch',b],['#meTopic',t],['#rsQa',q],['#rsBatch',b],['#rsTopic',t],['#setHistN',hist().length],['#setFavN',favs().length]].forEach(([sel,v])=>{const e=$(sel);if(e)e.textContent=v;});
     const badge=$('#favBadge'); if(badge){const n=favs().length;badge.textContent=n;badge.classList.toggle('show',n>0);}
   }
 
@@ -994,27 +1146,86 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     state.view=v;
     $$('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
     $$('#tabbar button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
-    if(v==='browse'){ mount('browse',browseList(),''); }
+    if(v==='home'){ if(state.kw) showResults(); else showDiscover(); renderHomeRecent(); }
+    if(v==='cate'){ renderChips(); mount('browse',browseList(),''); }
     if(v==='fav'){ refreshStats(); mount('fav',favList(),''); }
-    if(v==='search'){ if(state.kw) showResults(); else showDiscover(); }
-    if(v==='dl'){ fillDlCtrls(); dlRender(); }
+    if(v==='upd'){ fillDlCtrls(); dlRender(); renderUpdDir(); }
+    if(v==='set'){ renderSet(); }
     window.scrollTo({top:0,behavior:'smooth'});
   }
   function showResults(){
-    $('#discover').style.display='none'; $('#feed-search').style.display='';
+    const top=$('#homeTop'); if(top) top.style.display='none';
+    $('#feed-search').style.display='';
     const bar=$('#searchDlBar'); if(bar) bar.style.display='flex';
     mount('search',searchList(state.kw),state.kw);
   }
   function showDiscover(){
-    $('#discover').style.display=''; $('#feed-search').style.display='none';
+    const top=$('#homeTop'); if(top) top.style.display='';
+    $('#feed-search').style.display='none';
     const bar=$('#searchDlBar'); if(bar) bar.style.display='none';
     renderDiscover(); $('#more-search').innerHTML='';
+  }
+  // ---- 首页：最近更文（最新批次前 4 条） ----
+  function renderHomeRecent(){
+    const box=$('#feed-recent'); if(!box) return;
+    box.innerHTML=DATA.slice(0,4).map(d=>cardHtml(d,'',false)).join('');
+  }
+  // ---- 更新页：目录批次导航 ----
+  function renderUpdDir(){
+    const box=$('#updDir'); if(!box) return;
+    box.innerHTML=['全部批次',...allBatches().map(b=>'第'+b+'批')].map(v=>{
+      const val=(v==='全部批次'?'全部批次':Number(v.replace('第','').replace('批','')));
+      return `<button class="disc-chip" data-updbatch="${val}">${v}</button>`;
+    }).join('');
+  }
+  // ---- 设置页 ----
+  function renderSet(){
+    const auto=$('#setAutoSync'), wifi=$('#setWifiOnly');
+    if(auto) auto.checked=lsGetNum('fada_pref_auto',1)===1;
+    if(wifi) wifi.checked=lsGetNum('fada_pref_wifi',0)===1;
+    refreshStats();
+  }
+  function lsGetNum(k,d){ try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;} }
+  // ---- 阅读偏好：字号 / 行距 ----
+  const FS=[0.94,1,1.12,1.28], LH=[1.7,1.95,2.2];
+  function applyReadingPref(){
+    let fs=Number(lsGetNum('fada_pref_fs',1)); if(fs<0||fs>3) fs=1;
+    let lh=Number(lsGetNum('fada_pref_lh',1)); if(lh<0||lh>2) lh=1;
+    document.documentElement.style.setProperty('--fs-mul',FS[fs]);
+    document.documentElement.style.setProperty('--lh-val',LH[lh]);
+    $$('[data-fs]').forEach(b=>b.classList.toggle('on',Number(b.dataset.fs)===fs));
+    $$('[data-lh]').forEach(b=>b.classList.toggle('on',Number(b.dataset.lh)===lh));
   }
   // ---- 全局事件委托 ----
 
   document.addEventListener('click',e=>{
     const tab=e.target.closest('#tabbar button');
     if(tab){ switchView(tab.dataset.view); return; }
+    // ---- IA 首页快捷入口（data-goto 走下方统一分支）----
+    // 更新页：目录批次 → 跳分类页
+    const ub=e.target.closest('[data-updbatch]');
+    if(ub){
+      state.batch=(ub.dataset.updbatch==='全部批次'?'全部批次':Number(ub.dataset.updbatch));
+      state.dim='batch';
+      $('#dimBatch').classList.add('active'); $('#dimTopic').classList.remove('active');
+      renderChips(); switchView('cate'); return;
+    }
+    // 更新页：字号 / 行距偏好
+    const fsb=e.target.closest('[data-fs]');
+    if(fsb){ lsSet('fada_pref_fs',Number(fsb.dataset.fs)); applyReadingPref(); toast('正文字号已调整'); return; }
+    const lhb=e.target.closest('[data-lh]');
+    if(lhb){ lsSet('fada_pref_lh',Number(lhb.dataset.lh)); applyReadingPref(); toast('正文行距已调整'); return; }
+    // 更新页：在线内容同步（触发 update.js 注入的按钮）
+    if(e.target.closest('#syncOnlineBtn')){
+      const b=$('#updateBtn'), hint=$('#syncOnlineHint');
+      if(hint) hint.textContent='正在检查…';
+      if(b) b.click();
+      setTimeout(()=>{ if(hint) hint.textContent=''; },5000);
+      return;
+    }
+    // 设置页：缓存管理
+    if(e.target.closest('#clearHistBtn')){ lsSet(LS_HIST,[]); renderDiscover(); refreshStats(); toast('搜索历史已清空'); return; }
+    if(e.target.closest('#clearFavBtn')){ lsSet(LS_FAV,[]); refreshStats(); if(state.view==='fav') mount('fav',favList(),''); toast('收藏已清空'); return; }
     // ---- 统一下载工作区：模式 / 翻页 / 勾选 ----
     const mt=e.target.closest('#dlModeTabs button');
     if(mt){
@@ -1055,9 +1266,9 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
       renderChips(); mount('browse',browseList(),''); return;
     }
     const disc=e.target.closest('.disc-chip');
-    if(disc){ $('#kw').value=disc.dataset.kw; doSearch(true); switchView('search'); return; }
+    if(disc){ $('#kw').value=disc.dataset.kw; doSearch(true); return; }
     if(e.target.closest('#histClear')){ lsSet(LS_HIST,[]); renderDiscover(); toast('已清空搜索历史'); return; }
-    if(e.target.closest('[data-goto]')){ switchView(e.target.closest('[data-goto]').dataset.goto); return; }
+    if(e.target.closest('[data-goto]')){ const g=e.target.closest('[data-goto]').dataset.goto; if(g==='home'){ state.kw='';$('#kw').value='';$('#clearBtn').classList.remove('show'); } switchView(g); return; }
     const more=e.target.closest('[data-more]');
     if(more){ const b=more; b.classList.add('loading'); setTimeout(()=>loadMore(b.dataset.more),120); return; }
     const star=e.target.closest('[data-fav]');
@@ -1091,7 +1302,8 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     state.kw=$('#kw').value.trim();
     $('#clearBtn').classList.toggle('show',!!state.kw);
     if(record && state.kw) pushHist(state.kw);
-    if(state.kw) showResults(); else showDiscover();
+    if(state.view!=='home'){ switchView('home'); }
+    else { if(state.kw) showResults(); else showDiscover(); }
   }
   $('#searchBtn').onclick=()=>{clearTimeout(searchTimer);doSearch(true);};
   $('#kw').addEventListener('input',()=>{
@@ -1100,7 +1312,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     searchTimer=setTimeout(()=>doSearch(false),220);
   });
   $('#kw').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(searchTimer);doSearch(true);}});
-  $('#clearBtn').onclick=()=>{$('#kw').value='';state.kw='';$('#clearBtn').classList.remove('show');showDiscover();};
+  $('#clearBtn').onclick=()=>{$('#kw').value='';state.kw='';$('#clearBtn').classList.remove('show');if(state.view==='home')showDiscover();else switchView('home');};
 
   // ---- 统一下载工作区：筛选 → 勾选 → 打包（唯一问答下载入口）----
   const dlState={mode:'all',batch:'全部批次',topic:'全部',kw:'',page:1,picked:new Set(),list:[]};
@@ -1203,6 +1415,10 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   $('#dlKwGo').addEventListener('click',runKwFilter);
   $('#dlKw').addEventListener('keydown',e=>{ if(e.key==='Enter') runKwFilter(); });
 
+  // ---- 设置开关 ----
+  if($('#setAutoSync')) $('#setAutoSync').addEventListener('change',e=>{ lsSet('fada_pref_auto',e.target.checked?1:0); toast(e.target.checked?'已开启自动检查版本':'已关闭自动检查版本'); });
+  if($('#setWifiOnly')) $('#setWifiOnly').addEventListener('change',e=>{ lsSet('fada_pref_wifi',e.target.checked?1:0); toast('下载网络策略已保存'); });
+
   const chkBtn=$('#checkUpd'), chkTip=$('#updTip');
   if(chkBtn&&chkTip){
     const label=chkBtn.innerHTML;
@@ -1225,16 +1441,17 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   window.addEventListener('fada:updated',e=>{
     DATA=(window.FADA_DATA||[]).slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
     refreshStats();renderChips();renderSide();
-    if(state.view==='browse') mount('browse',browseList(),'');
+    renderHomeRecent(); renderUpdDir();
+    if(state.view==='cate') mount('browse',browseList(),'');
     if(state.view==='fav') mount('fav',favList(),'');
-    if(state.view==='search'&&state.kw) showResults();
-    if(state.view==='dl'){ fillDlCtrls(); dlRender(); }
+    if(state.view==='home'&&state.kw) showResults();
+    if(state.view==='upd'){ fillDlCtrls(); dlRender(); }
     const ub=document.getElementById('ubText');
     if(ub&&e&&e.detail&&e.detail.count){ub.textContent='已自动同步 · 共 '+e.detail.count+' 条';ub.className='ub-text ok';}
   });
 
   // ---- 初始化 ----
-  refreshStats();renderChips();renderSide();renderDiscover();mount('browse',browseList(),'');
+  refreshStats();renderChips();renderSide();renderDiscover();renderHomeRecent();renderUpdDir();renderSet();applyReadingPref();mount('browse',browseList(),'');
 
   // 分享锚点：#qa-<id> 直接定位并展开
   function jumpToHash(){
@@ -1242,7 +1459,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     const id=decodeURIComponent(m[1]);
     const idx=DATA.findIndex(x=>x.id===id); if(idx<0)return;
     state.kw='';$('#kw').value='';$('#clearBtn').classList.remove('show');
-    switchView('browse');
+    switchView('cate');
     feeds.browse.shown=Math.max(PAGE,idx+1); paint('browse');
     setTimeout(()=>{ const el=document.getElementById('qa-'+id);
       if(el){el.classList.add('open');el.scrollIntoView({behavior:'smooth',block:'center'});} },120);
@@ -1251,7 +1468,7 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   if(location.hash) setTimeout(jumpToHash,120);
 
   // 启动后静默检查版本
-  setTimeout(function(){ try{ if(window.FADAVersion&&typeof window.FADAVersion.check==='function') window.FADAVersion.check(); }catch(e){} },1200);
+  setTimeout(function(){ try{ if(lsGetNum('fada_pref_auto',1)===1 && window.FADAVersion&&typeof window.FADAVersion.check==='function') window.FADAVersion.check(); }catch(e){} },1200);
 })();
 
   }
