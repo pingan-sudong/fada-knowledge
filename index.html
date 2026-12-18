@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>法答网精选答问知识库</title>
 <style>
 :root{
@@ -16,7 +16,8 @@
   --mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased;}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased;
+  padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);}
 
 /* 顶部：墨黑横幅 + 朱红下边线 */
 .top{background:linear-gradient(135deg,#14191E,#242C34);color:#fff;padding:36px 0 32px;border-bottom:3px solid var(--zhu);}
@@ -223,6 +224,16 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
   .dl-bar .export-btn{flex:0 0 auto;padding:8px 11px;}
   .dl-bar .dl-title{display:none;}
   .hist-wrap{padding:0 16px;}
+  /* 手机长文阅读适配：取消两端对齐(避免中文间距拉伸)、加大字号行高、段落呼吸感 */
+  .qa-body{padding:0 15px 18px;}
+  .qa-body .sec-label{margin:14px 0 10px;}
+  .answer{font-size:16px;line-height:1.9;text-align:left;letter-spacing:.01em;word-break:break-word;}
+  .answer p,.answer div{margin:0 0 .85em;}
+  .persons{margin-top:16px;padding:12px 14px;font-size:12.5px;line-height:1.7;}
+  .qa-foot{gap:8px;}
+  .qa-export{gap:6px;}
+  .source{width:100%;order:2;line-height:1.6;}
+  .toggle-hint{font-size:11px;}
 }
 /* 覆盖 update.js 注入的蓝色系，统一为朱印风格（不改其 JS，仅样式覆盖） */
 #updateBar{background:#fff !important;border-color:var(--line) !important;border-radius:3px !important;box-shadow:var(--shadow) !important;}
@@ -512,7 +523,10 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
       </div>`).join('');
 
     document.querySelectorAll('.qa-head').forEach(h=>h.addEventListener('click',()=>{
-      h.parentElement.classList.toggle('open');
+      const qa=h.parentElement;
+      const opened=qa.classList.toggle('open');
+      const hint=h.querySelector('.toggle-hint');
+      if(hint) hint.innerHTML=(opened?'收起答疑意见':'点击展开答疑意见')+' <span class="arw">▾</span>';
     }));
     document.querySelectorAll('.mini-exp').forEach(btn=>btn.addEventListener('click',e=>{
       e.stopPropagation();
