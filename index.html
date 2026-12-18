@@ -134,7 +134,8 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
 .foot .ver{margin-top:8px;color:var(--ink-3);}
 .check-update{margin-left:8px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:3px;padding:3px 12px;font-size:12px;cursor:pointer;font-family:var(--font);}
 .check-update:hover{background:var(--zhu);color:#fff;border-color:var(--zhu);}
-.check-update:disabled{opacity:.6;cursor:wait;}
+.check-update:disabled{opacity:.75;cursor:wait;}
+.check-update.checking{background:var(--zhu);color:#fff;border-color:var(--zhu);}
 .res-box{max-width:680px;margin:0 auto 20px;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--zhu);border-radius:3px;padding:16px 18px;box-shadow:var(--shadow);}
 .res-title{font-family:var(--serif);font-size:15px;font-weight:700;color:var(--zhu-deep);margin-bottom:12px;letter-spacing:.04em;}
 .res-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
@@ -235,6 +236,49 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
   .source{width:100%;order:2;line-height:1.6;}
   .toggle-hint{font-size:11px;}
 }
+/* ============ 大厂手感动效层（按压回弹 / 交错入场 / 签名展开 / toast） ============ */
+:root{
+  --ease-out:cubic-bezier(.22,.61,.36,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.99);}to{opacity:1;transform:none;}}
+@keyframes starPop{0%{transform:scale(1);}45%{transform:scale(1.4) rotate(-8deg);}100%{transform:scale(1) rotate(0);}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,14px) scale(.96);}to{opacity:1;transform:translate(-50%,0) scale(1);}}
+@keyframes toastOut{from{opacity:1;transform:translate(-50%,0) scale(1);}to{opacity:0;transform:translate(-50%,10px) scale(.97);}}
+
+/* 交错入场：翻页/检索后卡片依次落位（克制版，最多 8 档） */
+.qa{animation:cardIn .34s var(--ease-out) both;}
+.qa:nth-child(1){animation-delay:.03s}.qa:nth-child(2){animation-delay:.06s}
+.qa:nth-child(3){animation-delay:.09s}.qa:nth-child(4){animation-delay:.12s}
+.qa:nth-child(5){animation-delay:.15s}.qa:nth-child(6){animation-delay:.18s}
+.qa:nth-child(7){animation-delay:.21s}.qa:nth-child(n+8){animation-delay:.24s}
+
+/* 签名动作「卷宗展开」：左侧朱红封条随展开伸长 + 正文分层淡入 */
+.qa::before{content:'';position:absolute;left:0;top:0;width:3px;height:26px;background:var(--zhu);
+  transition:height .38s var(--ease-out);}
+.qa{position:relative;}
+.qa.open::before{height:72px;}
+.qa.open .sec-label{animation:cardIn .3s var(--ease-out) .08s both;}
+.qa.open .answer{animation:cardIn .32s var(--ease-out) .12s both;}
+.qa.open .persons{animation:cardIn .3s var(--ease-out) .16s both;}
+
+/* 按压回弹（大厂手感：按下缩小、松手 overshoot 弹回） */
+button,.tag,.hist-chip,.res-links a{transition:transform .18s var(--ease-spring),background .18s,color .18s,border-color .18s;}
+button:active:not(:disabled),.tag:active,.hist-chip:active,.res-links a:active{transform:scale(.94);}
+
+/* 收藏星标弹跳 */
+.fav-star.pop{animation:starPop .4s var(--ease-spring);}
+
+/* toast 轻提示 */
+.fada-toast{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:20000;
+  background:rgba(30,36,41,.94);color:#fff;padding:10px 20px;border-radius:4px;font-size:13px;
+  box-shadow:0 8px 30px rgba(0,0,0,.25);animation:toastIn .26s var(--ease-spring) both;pointer-events:none;
+  max-width:80vw;text-align:center;}
+.fada-toast.out{animation:toastOut .2s ease both;}
+
+/* 搜索框聚焦的细微抬升 */
+.search:focus-within{transform:translateY(-1px);}
+
 /* 覆盖 update.js 注入的蓝色系，统一为朱印风格（不改其 JS，仅样式覆盖） */
 #updateBar{background:#fff !important;border-color:var(--line) !important;border-radius:3px !important;box-shadow:var(--shadow) !important;}
 .ub-dot{background:var(--zhu) !important;}
@@ -446,16 +490,26 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
   fillTopics();
 
   function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
-  // 复制文本并短暂反馈（Clipboard API 失败时降级到 textarea+execCommand，兼容 APK WebView）
-  function copyText(txt, btn){
-    const done=()=>{ if(!btn) return; const o=btn.textContent; btn.textContent='✓ 已复制'; setTimeout(()=>btn.textContent=o,1400); };
+  // 轻提示 toast（大厂通用反馈，自动消失）
+  let toastTimer=null;
+  function toast(msg){
+    const old=document.querySelector('.fada-toast');
+    if(old) old.remove();
+    clearTimeout(toastTimer);
+    const t=document.createElement('div'); t.className='fada-toast'; t.textContent=msg;
+    document.body.appendChild(t);
+    toastTimer=setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),220); },1800);
+  }
+  // 复制文本并 toast 反馈（Clipboard API 失败时降级到 textarea+execCommand，兼容 APK WebView）
+  function copyText(txt, msg){
+    const done=()=>toast(msg||'已复制到剪贴板');
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(txt).then(done).catch(()=>fallback());
     } else fallback();
     function fallback(){
       const ta=document.createElement('textarea'); ta.value=txt;
       ta.style.cssText='position:fixed;left:-9999px;top:0;'; document.body.appendChild(ta);
-      ta.select(); try{ document.execCommand('copy'); done(); }catch(e){}
+      ta.select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('复制失败，请长按选择'); }
       document.body.removeChild(ta);
     }
   }
@@ -534,11 +588,13 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
       if(act==='pdf') window.FADAExport.pdf({qa:id});
       else window.FADAExport.md({qa:id});
     }));
-    // 收藏星标
+    // 收藏星标（弹跳反馈 + toast）
     document.querySelectorAll('.fav-star').forEach(btn=>btn.addEventListener('click',e=>{
       e.stopPropagation();
       const id=btn.dataset.fav, now=toggleFav(id);
       btn.classList.toggle('on',now); btn.textContent=now?'★':'☆';
+      btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); // 重触发弹跳
+      toast(now?'已加入收藏':'已取消收藏');
       if(state.onlyFav && !now) render(); // 只看收藏模式下取消收藏则重排
     }));
     // 复制问题+答疑
@@ -546,14 +602,14 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
       e.stopPropagation();
       const d=DATA.filter(x=>x.id===btn.dataset.copy)[0]; if(!d) return;
       const txt='【'+d.question+'】\n\n'+d.answer+'\n\n咨询人：'+d.consultant+'\n答疑专家：'+d.expert+'\n出处：法答网精选答问（第'+d.batch+'批）'+(d.url?'\n原文：'+d.url:'');
-      copyText(txt, btn);
+      copyText(txt,'答疑内容已复制');
     }));
     // 分享：复制带锚点的当前页链接
     document.querySelectorAll('.share-btn').forEach(btn=>btn.addEventListener('click',e=>{
       e.stopPropagation();
       const id=btn.dataset.share;
       const link=location.href.split('#')[0]+'#qa-'+id;
-      copyText(link, btn);
+      copyText(link,'分享链接已复制');
     }));
 
     // 分页控件：上下各渲染一条
@@ -701,14 +757,18 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
   const chkBtn = document.getElementById('checkUpd');
   const chkTip = document.getElementById('updTip');
   if (chkBtn && chkTip) {
+    const chkLabel = chkBtn.innerHTML;
     chkBtn.addEventListener('click', async function(){
       chkBtn.disabled = true;
-      chkTip.textContent = '检查中…';
+      chkBtn.classList.add('checking');
+      chkBtn.textContent = '检查中…';
+      chkTip.textContent = '';
       try {
         const r = await window.FADAVersion.check(true);   // 静默：只取结果，不重复自动弹窗
-        if (!r || !r.ok) { chkTip.textContent = '检查失败，请稍后重试'; }
+        if (!r || !r.ok) { chkTip.textContent = '检查失败，请稍后重试'; toast('检查失败，请稍后重试'); }
         else if (r.newer) {
           chkTip.textContent = '发现新版本 v' + r.version;
+          toast('发现新版本 v' + r.version);
           // 弹出更新弹窗：显示版本说明，点「立即更新」后显示下载进度
           try {
             if (window.FADAVersion && typeof window.FADAVersion.showUpdateDialog === 'function' && r.info)
@@ -717,9 +777,11 @@ mark{background:#F6E3B8;color:inherit;padding:0 2px;border-radius:2px;}
               window.FADAVersion.showBanner(r.info, r.base);
           } catch (e) {}
         }
-        else { chkTip.textContent = '已是最新版本 v' + r.current; }
-      } catch (e) { chkTip.textContent = '检查失败，请稍后重试'; }
+        else { chkTip.textContent = '已是最新版本'; toast('已是最新版本 v' + r.current); }
+      } catch (e) { chkTip.textContent = '检查失败，请稍后重试'; toast('检查失败，请稍后重试'); }
       setTimeout(function(){ chkTip.textContent = ''; }, 6000);
+      chkBtn.classList.remove('checking');
+      chkBtn.innerHTML = chkLabel;
       chkBtn.disabled = false;
     });
   }
