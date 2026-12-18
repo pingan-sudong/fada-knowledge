@@ -160,6 +160,92 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
   .pager .pg-jump{margin-left:0;}
   .pager button{min-width:36px;padding:0 8px;}
 }
+
+/* ================= 增强层：动效 / 布局 / 增值功能 ================= */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+@keyframes popIn{from{opacity:0;transform:translateY(12px) scale(.96);}to{opacity:1;transform:none;}}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+/* 卡片列表交错入场（每次重渲染自动重播，翻页即有入场感） */
+.qa{animation:fadeUp .38s both;}
+.qa:nth-child(1){animation-delay:.02s}.qa:nth-child(2){animation-delay:.05s}
+.qa:nth-child(3){animation-delay:.08s}.qa:nth-child(4){animation-delay:.11s}
+.qa:nth-child(5){animation-delay:.14s}.qa:nth-child(6){animation-delay:.17s}
+.qa:nth-child(7){animation-delay:.20s}.qa:nth-child(8){animation-delay:.23s}
+.qa:nth-child(9){animation-delay:.26s}.qa:nth-child(10){animation-delay:.29s}
+.qa:nth-child(11){animation-delay:.32s}.qa:nth-child(12){animation-delay:.35s}
+
+/* 卡片展开：用 max-height + opacity 过渡替代 display 硬切（不改动 DOM 结构） */
+.qa-body{display:block !important;max-height:0;opacity:0;overflow:hidden;padding-top:0;padding-bottom:0;
+  transition:max-height .38s cubic-bezier(.4,0,.2,1),opacity .28s ease,padding .38s ease;}
+.qa.open .qa-body{max-height:2600px;opacity:1;}
+.qa .toggle-hint .arw{display:inline-block;transition:transform .3s;}
+.qa.open .toggle-hint .arw{transform:rotate(180deg);}
+
+/* 按钮按压反馈（温和缩放） */
+button:active{transform:scale(.97);}
+.mode-tabs button:active,.pager button:active{transform:scale(.94);}
+
+/* 浏览方式切换：滑动指示块 */
+.mode-tabs{position:relative;overflow:hidden;}
+.mode-tabs::after{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);
+  background:#fff;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.08);z-index:0;
+  transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.mode-tabs.at-topic::after{transform:translateX(100%);}
+.mode-tabs button{position:relative;z-index:1;background:transparent !important;box-shadow:none !important;}
+.mode-tabs button.active{color:var(--navy);font-weight:700;}
+
+/* 弹窗弹入（导出弹窗 / 更新弹窗）：遮罩淡入 + 卡片弹入 */
+@keyframes maskIn{from{opacity:0;}to{opacity:1;}}
+#expDialog,#updDialog{animation:maskIn .2s ease both;}
+#expDialog>div,#updDialog>div{animation:popIn .28s cubic-bezier(.2,.9,.3,1.2) both;}
+
+/* 进度条流动光泽 */
+#expBar{background-image:linear-gradient(90deg,#1b3a5c 0%,#c9a227 50%,#1b3a5c 100%) !important;
+  background-size:200% 100% !important;animation:shimmer 1.8s linear infinite !important;}
+#updBar{background-image:linear-gradient(90deg,#c9a227 0%,#e0bc3a 50%,#c9a227 100%) !important;
+  background-size:200% 100% !important;animation:shimmer 1.8s linear infinite !important;}
+
+/* 收藏星标 / 复制 / 分享锚点按钮 */
+.fav-star,.copy-btn,.share-btn{border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:6px;
+  padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:.15s;white-space:nowrap;}
+.fav-star:hover,.copy-btn:hover,.share-btn:hover{border-color:var(--navy);color:var(--navy);}
+.fav-star.on{background:var(--gold-soft);border-color:var(--gold);color:#8a6d12;}
+.qa-meta .fav-star{margin-left:8px;padding:3px 9px;font-size:12px;}
+
+/* 搜索历史 chips */
+.hist-wrap{max-width:1120px;margin:8px auto -14px;padding:0 28px;display:none;}
+.hist-wrap.show{display:block;}
+.hist-inner{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 14px;box-shadow:var(--shadow);}
+.hist-title{font-size:12px;color:var(--ink-2);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+.hist-clear{border:none;background:transparent;color:var(--accent);font-size:12px;cursor:pointer;font-family:var(--font);}
+.hist-chips{display:flex;gap:8px;flex-wrap:wrap;}
+.hist-chip{border:1px solid var(--line);background:#f8f9fb;color:var(--ink-2);border-radius:999px;padding:5px 13px;font-size:12px;cursor:pointer;font-family:var(--font);}
+.hist-chip:hover{border-color:var(--navy);color:var(--navy);}
+
+/* 结果工具区布局 */
+.result-tools{display:flex;align-items:center;gap:12px;}
+
+/* 只看收藏开关 */
+.only-fav{border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;padding:5px 13px;font-size:12px;cursor:pointer;font-family:var(--font);white-space:nowrap;}
+.only-fav.on{background:var(--gold-soft);border-color:var(--gold);color:#8a6d12;font-weight:700;}
+
+/* 窄屏增强覆盖：部门法横滚 + 下载条不溢出 + 搜索历史 */
+@media(max-width:720px){
+  .tags{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;}
+  .tags .tag{flex:0 0 auto;white-space:nowrap;}
+  .dl-bar{flex-wrap:nowrap;gap:6px;}
+  .dl-bar .dl-spacer{display:none;}
+  .dl-bar .export-sel{flex:1 1 auto;min-width:0;max-width:none;padding:7px 6px;}
+  .dl-bar .export-btn{flex:0 0 auto;padding:8px 11px;}
+  .dl-bar .dl-title{display:none;}
+  .hist-wrap{padding:0 16px;}
+  .result-bar{gap:8px;}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;scroll-behavior:auto !important;}
+}
 </style>
 </head>
 <body>
@@ -167,7 +253,12 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 <div class="top">
   <div class="top-inner">
     <div class="brand">
-      <div class="brand-mark">法</div>
+      <svg class="brand-svg" width="46" height="46" viewBox="0 0 46 46" aria-label="法" role="img">
+        <rect x="1" y="1" width="44" height="44" rx="9" fill="none" stroke="#c9a227" stroke-width="2"/>
+        <path d="M23 9 L23 34 M13 34 H33 M23 12 L15 12 M23 12 L31 12" stroke="#c9a227" stroke-width="2" stroke-linecap="round"/>
+        <path d="M23 9 L14 20 H32 Z" fill="none" stroke="#c9a227" stroke-width="2" stroke-linejoin="round"/>
+        <text x="23" y="31" font-size="13" font-weight="700" fill="#c9a227" text-anchor="middle" font-family="serif">法</text>
+      </svg>
       <div>
         <h1>法答网精选答问知识库</h1>
         <p>最高人民法院「法答网精选答问」全量收录 · 按批次与部门法浏览 · 支持全文检索</p>
@@ -183,9 +274,16 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 
 <div class="search-wrap">
   <div class="search">
-    <input id="kw" type="text" placeholder="全文检索：输入关键词，如「团体意外险」「情势变更」「追加被执行人」" autocomplete="off">
+    <input id="kw" type="text" placeholder="全文检索，如「情势变更」「追加被执行人」" autocomplete="off">
     <button class="clear" id="clearBtn" title="清空">×</button>
     <button class="sbtn" id="searchBtn">检索</button>
+  </div>
+</div>
+
+<div class="hist-wrap" id="histWrap">
+  <div class="hist-inner">
+    <div class="hist-title"><span>最近搜索</span><button class="hist-clear" id="histClear">清空</button></div>
+    <div class="hist-chips" id="histChips"></div>
   </div>
 </div>
 
@@ -202,7 +300,7 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
   <div class="filters">
     <div class="filter-row">
       <span class="flabel">浏览方式</span>
-      <div class="mode-tabs">
+      <div class="mode-tabs" id="modeTabs">
         <button id="modeBatch" class="active">按批次浏览</button>
         <button id="modeTopic">按部门法浏览</button>
       </div>
@@ -218,6 +316,7 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
   <div class="result-bar">
     <div class="cnt">共检索到 <b id="cntNum">0</b> 条问答<span id="kwEcho"></span></div>
     <div class="result-tools">
+      <button class="only-fav" id="onlyFav" title="只看我收藏的问答">★ 只看收藏</button>
       <span class="sort">按批次由新到旧</span>
     </div>
   </div>
@@ -270,7 +369,31 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
 (function(){
   let DATA = (window.FADA_DATA||[]).slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
   const $ = s=>document.querySelector(s);
-  const state = {kw:'', batch:'全部批次', topic:'全部', mode:'batch', page:1};
+  const state = {kw:'', batch:'全部批次', topic:'全部', mode:'batch', page:1, onlyFav:false};
+
+  // ---- 本地存储：收藏 / 搜索历史（Web 与 APK 的 localStorage 均可用） ----
+  const LS_FAV='fada_favs', LS_HIST='fada_hist';
+  function lsGet(key){ try{ return JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){ return []; } }
+  function lsSet(key,arr){ try{ localStorage.setItem(key,JSON.stringify(arr)); }catch(e){} }
+  function getFavs(){ return lsGet(LS_FAV); }
+  function isFav(id){ return getFavs().indexOf(id)>=0; }
+  function toggleFav(id){
+    let a=getFavs(), i=a.indexOf(id);
+    if(i>=0){ a.splice(i,1); } else { a.push(id); }
+    lsSet(LS_FAV,a); return i<0;
+  }
+  function getHist(){ return lsGet(LS_HIST); }
+  function pushHist(kw){
+    kw=(kw||'').trim(); if(!kw) return;
+    let a=getHist().filter(x=>x!==kw); a.unshift(kw); a=a.slice(0,8);
+    lsSet(LS_HIST,a); renderHist();
+  }
+  function renderHist(){
+    const wrap=$('#histWrap'), box=$('#histChips'), a=getHist();
+    if(!wrap||!box) return;
+    box.innerHTML=a.map(x=>`<button class="hist-chip" data-kw="${esc(x)}">${esc(x)}</button>`).join('');
+    wrap.classList.toggle('show', a.length>0);
+  }
   // 每页条数随屏幕适配：手机 5 条、平板 8 条、电脑 12 条
   function pageSize(){ const w=window.innerWidth; return w<=540?5:(w<=900?8:12); }
   function pageNumbers(cur,total){
@@ -322,6 +445,19 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
   fillTopics();
 
   function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+  // 复制文本并短暂反馈（Clipboard API 失败时降级到 textarea+execCommand，兼容 APK WebView）
+  function copyText(txt, btn){
+    const done=()=>{ if(!btn) return; const o=btn.textContent; btn.textContent='✓ 已复制'; setTimeout(()=>btn.textContent=o,1400); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done).catch(()=>fallback());
+    } else fallback();
+    function fallback(){
+      const ta=document.createElement('textarea'); ta.value=txt;
+      ta.style.cssText='position:fixed;left:-9999px;top:0;'; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand('copy'); done(); }catch(e){}
+      document.body.removeChild(ta);
+    }
+  }
   function hl(text,kw){
     if(!kw) return esc(text);
     const re=new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
@@ -332,6 +468,7 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
     let list=DATA.filter(d=>{
       if(state.batch!=='全部批次' && d.batch!=state.batch) return false;
       if(state.topic!=='全部' && d.topic!==state.topic) return false;
+      if(state.onlyFav && !isFav(d.id)) return false;
       if(state.kw){
         const hay=(d.question+d.answer+d.batchTitle+d.consultant+d.expert).toLowerCase();
         if(hay.indexOf(state.kw.toLowerCase())===-1) return false;
@@ -353,15 +490,16 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
     const start=(state.page-1)*ps;
     const pageList=list.slice(start,start+ps);
     $('#list').innerHTML=pageList.map((d,i)=>`
-      <div class="qa" data-id="${d.id}">
+      <div class="qa" id="qa-${d.id}" data-id="${d.id}">
         <div class="qa-head">
           <div class="qa-meta">
             <span class="batch-badge">第${d.batch}批 · ${esc(d.batchTitle)}</span>
             <span class="topic-badge">${esc(d.topic)}</span>
             <span class="qa-num">${d.date} · 问题${d.id.split('-')[1]}</span>
+            <button class="fav-star ${isFav(d.id)?'on':''}" data-fav="${d.id}" title="收藏此问答">${isFav(d.id)?'★':'☆'}</button>
           </div>
           <div class="qa-q"><span class="qmark">Q</span>${hl(d.question,state.kw)}</div>
-          <div class="toggle-hint">点击展开答疑意见 ▾</div>
+          <div class="toggle-hint">点击展开答疑意见 <span class="arw">▾</span></div>
         </div>
         <div class="qa-body">
           <div class="sec-label">答疑意见</div>
@@ -375,6 +513,8 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
             <span class="qa-export">
               <button class="mini-exp" data-act="pdf" data-id="${d.id}" title="导出本篇 PDF">PDF</button>
               <button class="mini-exp" data-act="md" data-id="${d.id}" title="导出本篇 MD">MD</button>
+              <button class="copy-btn" data-copy="${d.id}" title="复制问题与答疑意见">复制</button>
+              <button class="share-btn" data-share="${d.id}" title="复制本篇分享链接">分享</button>
               <a class="orig-link" href="${d.url}" target="_blank" rel="noopener">查看原文 ↗</a>
             </span>
           </div>
@@ -389,6 +529,27 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
       const id=btn.dataset.id, act=btn.dataset.act;
       if(act==='pdf') window.FADAExport.pdf({qa:id});
       else window.FADAExport.md({qa:id});
+    }));
+    // 收藏星标
+    document.querySelectorAll('.fav-star').forEach(btn=>btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const id=btn.dataset.fav, now=toggleFav(id);
+      btn.classList.toggle('on',now); btn.textContent=now?'★':'☆';
+      if(state.onlyFav && !now) render(); // 只看收藏模式下取消收藏则重排
+    }));
+    // 复制问题+答疑
+    document.querySelectorAll('.copy-btn').forEach(btn=>btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const d=DATA.filter(x=>x.id===btn.dataset.copy)[0]; if(!d) return;
+      const txt='【'+d.question+'】\n\n'+d.answer+'\n\n咨询人：'+d.consultant+'\n答疑专家：'+d.expert+'\n出处：法答网精选答问（第'+d.batch+'批）'+(d.url?'\n原文：'+d.url:'');
+      copyText(txt, btn);
+    }));
+    // 分享：复制带锚点的当前页链接
+    document.querySelectorAll('.share-btn').forEach(btn=>btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const id=btn.dataset.share;
+      const link=location.href.split('#')[0]+'#qa-'+id;
+      copyText(link, btn);
     }));
 
     // 分页控件：上下各渲染一条
@@ -424,22 +585,57 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
   }
 
   // 交互
-  $('#searchBtn').onclick=()=>{state.kw=$('#kw').value.trim();state.page=1;$('#clearBtn').classList.toggle('show',!!state.kw);render();};
-  $('#kw').addEventListener('input',e=>{state.kw=e.target.value.trim();state.page=1;$('#clearBtn').classList.toggle('show',!!state.kw);render();});
-  $('#kw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#searchBtn').click();});
+  let searchTimer=null;
+  function doSearch(record){
+    state.kw=$('#kw').value.trim(); state.page=1;
+    $('#clearBtn').classList.toggle('show',!!state.kw);
+    if(record && state.kw) pushHist(state.kw);
+    render();
+  }
+  $('#searchBtn').onclick=()=>{clearTimeout(searchTimer);doSearch(true);};
+  $('#kw').addEventListener('input',()=>{
+    clearTimeout(searchTimer);
+    $('#clearBtn').classList.toggle('show',!!$('#kw').value.trim());
+    searchTimer=setTimeout(()=>doSearch(false),220); // 防抖：停止输入 220ms 后再检索
+  });
+  $('#kw').addEventListener('focus',renderHist);
+  $('#kw').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(searchTimer);doSearch(true);}});
   $('#clearBtn').onclick=()=>{$('#kw').value='';state.kw='';state.page=1;$('#clearBtn').classList.remove('show');render();};
+  // 搜索历史
+  $('#histChips').addEventListener('click',e=>{
+    if(!e.target.classList.contains('hist-chip')) return;
+    $('#kw').value=e.target.dataset.kw; doSearch(false);
+  });
+  $('#histClear').onclick=()=>{lsSet(LS_HIST,[]);renderHist();};
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.search-wrap') && !e.target.closest('.hist-wrap')) $('#histWrap').classList.remove('show');
+  });
+  // 只看收藏
+  $('#onlyFav').addEventListener('click',e=>{
+    state.onlyFav=!state.onlyFav; state.page=1;
+    e.target.classList.toggle('on',state.onlyFav); render();
+  });
   batchSel.onchange=e=>{state.batch=e.target.value;state.page=1;render();};
   topicTags.addEventListener('click',e=>{
     if(!e.target.classList.contains('tag'))return;
     document.querySelectorAll('#topicTags .tag').forEach(t=>t.classList.remove('active'));
     e.target.classList.add('active');state.topic=e.target.dataset.topic;state.page=1;render();
   });
-  $('#modeBatch').onclick=()=>{state.mode='batch';$('#modeBatch').classList.add('active');$('#modeTopic').classList.remove('active');batchSel.style.display='';};
-  $('#modeTopic').onclick=()=>{state.mode='topic';$('#modeTopic').classList.add('active');$('#modeBatch').classList.remove('active');batchSel.style.display='none';};
+  $('#modeBatch').onclick=()=>{
+    state.mode='batch';$('#modeTabs').classList.remove('at-topic');
+    $('#modeBatch').classList.add('active');$('#modeTopic').classList.remove('active');batchSel.style.display='';
+  };
+  $('#modeTopic').onclick=()=>{
+    state.mode='topic';$('#modeTabs').classList.add('at-topic');
+    $('#modeTopic').classList.add('active');$('#modeBatch').classList.remove('active');batchSel.style.display='none';
+    state.batch='全部批次';state.page=1;render(); // 修复：切模式时清掉残留批次筛选
+  };
   $('#resetBtn').onclick=()=>{
-    state.kw='';state.batch='全部批次';state.topic='全部';state.page=1;
+    state.kw='';state.batch='全部批次';state.topic='全部';state.page=1;state.onlyFav=false;
     $('#kw').value='';$('#clearBtn').classList.remove('show');
+    $('#onlyFav').classList.remove('on');
     batchSel.value='全部批次';batchSel.style.display='';
+    $('#modeTabs').classList.remove('at-topic');
     $('#modeBatch').classList.add('active');$('#modeTopic').classList.remove('active');
     document.querySelectorAll('#topicTags .tag').forEach((t,i)=>t.classList.toggle('active',i===0));
     render();
@@ -470,6 +666,27 @@ mark{background:#fff2a8;color:inherit;padding:0 2px;border-radius:2px;}
   window.addEventListener('resize',()=>{const ps=pageSize();if(ps!==lastPs){lastPs=ps;state.page=1;render();}});
 
   render();
+
+  // 分享锚点定位：打开带 #qa-<id> 的链接时，清除筛选、跳到该问答所在页并展开、滚动
+  function jumpToHash(){
+    const m=location.hash.match(/^#qa-(.+)$/); if(!m) return;
+    const id=decodeURIComponent(m[1]);
+    const sorted=DATA.slice().sort((a,b)=> b.batch-a.batch || String(a.id).localeCompare(String(b.id)));
+    const idx=sorted.findIndex(x=>x.id===id); if(idx<0) return;
+    state.kw='';state.batch='全部批次';state.topic='全部';state.onlyFav=false;
+    $('#kw').value='';$('#onlyFav').classList.remove('on');
+    batchSel.value='全部批次';
+    $('#modeTabs').classList.remove('at-topic');
+    $('#modeBatch').classList.add('active');$('#modeTopic').classList.remove('active');
+    state.page=Math.floor(idx/pageSize())+1;
+    render();
+    setTimeout(()=>{
+      const el=document.getElementById('qa-'+id);
+      if(el){ el.classList.add('open'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
+    },80);
+  }
+  window.addEventListener('hashchange',jumpToHash);
+  if(location.hash) setTimeout(jumpToHash,100);
 
   // 启动后检查在线版本，发现新版时弹出升级提示（网页版与 APK 均生效）
   setTimeout(function(){
