@@ -84,7 +84,7 @@
         (apkUrl ? '<a id="verDownload" href="' + esc(apkUrl).replace(/"/g, '&quot;') + '" download style="background:#c9a227;color:#1b3a5c;font-weight:700;font-size:14px;text-decoration:none;padding:10px 20px;border-radius:7px;white-space:nowrap;cursor:pointer;">下载安装新版</a>' : '') +
         '<button id="verClose" style="background:transparent;border:1px solid #6a86a6;color:#c7d6e8;font-size:13px;padding:9px 14px;border-radius:7px;cursor:pointer;">稍后</button>' +
       '</div>' +
-      '<div id="verDiag" style="font-size:11px;color:#9fc0e0;width:100%;max-width:720px;text-align:center;">v14 · 点「下载安装新版」可查看状态</div>';
+      '<div id="verDiag" style="font-size:11px;color:#9fc0e0;width:100%;max-width:720px;text-align:center;">v15 · 点「下载安装新版」可查看状态</div>';
     document.body.appendChild(bar);
     document.getElementById('verClose').onclick = function () { bar.style.display = 'none'; };
     var dlink = document.getElementById('verDownload');
@@ -97,23 +97,22 @@
         if (!native) { say('网页环境：开始下载…'); return; }  // 网页端保留 <a download> 默认行为
         e.preventDefault();  // 安卓 WebView 不支持 <a download>
 
-        // 三级兜底，按可靠性排序；每一步状态都写入横幅诊断行，真机测试可直接看到卡在哪一步。
-        // ① 自研 UrlOpener 插件：Intent.ACTION_VIEW 交给系统，立即 resolve，最可靠；
-        // ② Capacitor 官方 Browser 插件（若 JS 层恰好已加载）；
-        // ③ location.href 直接跳转（最后兜底）。
+        // 按 Android 官方指引：用系统 DownloadManager 在后台下载 APK 到"下载"目录，
+        // 完成后自动弹出系统安装界面（不依赖浏览器 / Custom Tabs）。
+        // 每步状态写入横幅诊断行，真机测试可直接看到卡在哪一步。
         function step1() {
-          say('① 正在调起系统浏览器（UrlOpener）…');
+          say('① 正在用系统下载器下载安装包…');
           if (typeof C.nativePromise === 'function') {
-            return C.nativePromise('UrlOpener', 'open', { url: apkUrl });
+            return C.nativePromise('ApkUpdater', 'download', { url: apkUrl });
           }
           return Promise.reject(new Error('无 nativePromise'));
         }
         function step2() {
-          say('② 改用 Browser 插件…');
-          var B = C.Plugins && C.Plugins.Browser;
-          if (B && typeof B.open === 'function') return B.open({ url: apkUrl });
-          if (typeof C.nativePromise === 'function') return C.nativePromise('Browser', 'open', { url: apkUrl });
-          return Promise.reject(new Error('无 Browser 插件'));
+          say('② 下载器不可用，改用系统浏览器打开链接…');
+          if (typeof C.nativePromise === 'function') {
+            return C.nativePromise('UrlOpener', 'open', { url: apkUrl });
+          }
+          return Promise.reject(new Error('无原生桥'));
         }
         function step3() {
           say('③ 直接跳转本页…');
@@ -121,10 +120,10 @@
         }
         try {
           Promise.resolve(step1()).then(function () {
-            say('✅ 已调起系统浏览器，请在浏览器中完成下载安装');
+            say('✅ 已开始下载，完成后会自动弹出安装界面；也可在通知栏/下载目录查看');
           }).catch(function (e1) {
             Promise.resolve(step2()).then(function () {
-              say('✅ 已调起应用内浏览器，请在浏览器中完成下载安装');
+              say('✅ 已用浏览器打开下载链接，请在浏览器中完成下载安装');
             }).catch(function (e2) {
               step3();
               say('③ 已尝试直接跳转：' + ((e2 && e2.message) || '未知'));
