@@ -458,6 +458,13 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   white-space:nowrap;min-height:2.1rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;
 }
 .dt-kw:hover{background:var(--gold);color:#fff;}
+/* 检索结果下载条 */
+.search-dlbar{margin:.55rem .85rem .1rem;}
+@media(max-width:30rem){
+  .search-dlbar{gap:.4rem;padding:.45rem .6rem;}
+  .search-dlbar .dt-check span{font-size:.72rem;}
+  .search-dlbar .dt-btn{padding:.35rem .55rem;font-size:.72rem;}
+}
 
 /* 卡片勾选框（检索结果全选用） */
 .qcheck{flex:0 0 auto;display:inline-flex;align-items:center;cursor:pointer;}
@@ -633,6 +640,12 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
           <div class="disc-title"><span>热门部门法</span></div>
           <div class="chip-cloud" id="hotChips"></div>
         </div>
+      </div>
+      <div class="dl-toolbar search-dlbar" id="searchDlBar" style="display:none">
+        <label class="dt-check"><input type="checkbox" id="searchSelAll"><span>全选本检索结果</span></label>
+        <span class="dt-count" id="searchSelCount">已勾 0 条</span>
+        <button class="dt-btn" id="searchDlPdf" disabled>⬇ PDF</button>
+        <button class="dt-btn ghost" id="searchDlMd" disabled>⬇ MD</button>
       </div>
       <div class="feed" id="feed-search" style="display:none"></div>
       <div class="more-box" id="more-search"></div>
@@ -862,18 +875,20 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   function paint(name){
     const f=feeds[name], box=$('#feed-'+name), more=$('#more-'+name);
     const slice=f.list.slice(0,f.shown);
-    const pick=false; // 勾选下载已收敛到下载工作区
+    const pick=(name==='search' && !!f.kw); // 检索结果带勾选框，勾选状态与下载工作区共享
     if(!f.list.length){
       let html='<div class="empty"><div class="ico">🔍</div><p>没有匹配的问答</p><div class="sub">换个关键词，或回到浏览页看看</div>';
       if(name==='fav') html='<div class="empty"><div class="ico">☆</div><p>还没有收藏的问答</p><div class="sub">点开任意卡片右上角的星标即可收藏</div><button class="act" data-goto="browse">去浏览</button></div>';
       box.innerHTML=html+'</div>'; more.innerHTML=''; return;
     }
-    box.innerHTML=slice.map(d=>cardHtml(d,f.kw,false)).join('');
+    box.innerHTML=slice.map(d=>cardHtml(d,f.kw,pick)).join('');
+    if(pick){ box.querySelectorAll('[data-pick]').forEach(cb=>{ cb.checked=dlState.picked.has(cb.dataset.pick); }); }
     if(f.shown<f.list.length){
       more.innerHTML=`<button class="more-btn" data-more="${name}">加载更多 · 还剩 ${f.list.length-f.shown} 条 <span class="spin"></span></button>`;
     }else{
       more.innerHTML=`<div class="feed-end">— 已显示全部 ${f.list.length} 条 —</div>`;
     }
+    if(pick) updateDlSelUI();
   }
   function loadMore(name){ const f=feeds[name]; f.shown=Math.min(f.shown+PAGE,f.list.length); paint(name); }
   // ---- 数据筛选 ----
@@ -902,10 +917,12 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
   }
   function showResults(){
     $('#discover').style.display='none'; $('#feed-search').style.display='';
+    const bar=$('#searchDlBar'); if(bar) bar.style.display='flex';
     mount('search',searchList(state.kw),state.kw);
   }
   function showDiscover(){
     $('#discover').style.display=''; $('#feed-search').style.display='none';
+    const bar=$('#searchDlBar'); if(bar) bar.style.display='none';
     renderDiscover(); $('#more-search').innerHTML='';
   }
   // ---- 全局事件委托 ----
@@ -925,7 +942,19 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
     }
     const pg=e.target.closest('[data-dlpage]');
     if(pg){ if(!pg.classList.contains('disabled')){ dlState.page+=pg.dataset.dlpage==='next'?1:-1; paintDl(); } return; }
-    const dlpick=e.target.closest('#feed-dl [data-pick]');
+    // 检索结果：全选 / 下载选中（与下载工作区共享勾选集合）
+    if(e.target.closest('#searchSelAll')){
+      const on=$('#searchSelAll').checked;
+      (feeds.search.list||[]).forEach(d=>{ if(on) dlState.picked.add(d.id); else dlState.picked.delete(d.id); });
+      $$('#feed-search [data-pick]').forEach(cb=>cb.checked=on);
+      updateDlSelUI(); return;
+    }
+    if(e.target.closest('#searchDlPdf')||e.target.closest('#searchDlMd')){
+      if(!dlState.picked.size) return;
+      downloadDl(e.target.closest('#searchDlMd')?'md':'pdf'); return;
+    }
+    // 检索结果 / 下载工作区：单条勾选
+    const dlpick=e.target.closest('[data-pick]');
     if(dlpick){ toggleDlPick(dlpick.dataset.pick,dlpick.checked); return; }
     const dim=e.target.closest('#dimSwitch button');
     if(dim){
@@ -1052,6 +1081,17 @@ mark{background:#F8E6B4;color:inherit;padding:0 2px;border-radius:3px;}
       const some=list.some(d=>dlState.picked.has(d.id));
       sa.checked=allPicked; sa.indeterminate=some && !allPicked;
     }
+    // 检索页下载条：全选态、计数、按钮
+    const sList=(feeds.search&&feeds.search.list)||[];
+    const ssa=$('#searchSelAll');
+    if(ssa){
+      const sAll=sList.length>0 && sList.every(d=>dlState.picked.has(d.id));
+      const sSome=sList.some(d=>dlState.picked.has(d.id));
+      ssa.checked=sAll; ssa.indeterminate=sSome && !sAll;
+    }
+    const scnt=$('#searchSelCount'); if(scnt) scnt.textContent='已勾 '+n+' 条';
+    const sp=$('#searchDlPdf'), sm=$('#searchDlMd');
+    if(sp) sp.disabled=n===0; if(sm) sm.disabled=n===0;
     const sc=$('#dlSelCount'); if(sc) sc.textContent='已勾 '+n+' 条';
     const fc=$('#dlFinalCount'); if(fc) fc.textContent='已选 '+n+' 条';
     const fh=$('#dlFinalHint'); if(fh) fh.textContent=n?('将打包 '+n+' 条问答'):'勾选后可打包下载';
