@@ -172,6 +172,25 @@
       title = '法答网精选答问 · 第' + q.batch + '批';
       subtitle = q.batchTitle || '';
       base = '法答网精选答问_' + q.id + '_' + today();
+    } else if (scope.ids && scope.ids.length) {
+      // 按勾选的 ID 列表导出（检索结果「全选/下载选中」）
+      var idset = {}; scope.ids.forEach(function (id) { idset[String(id)] = 1; });
+      list = all.filter(function (x) { return idset[String(x.id)]; });
+      if (!list.length) return null;
+      title = '法答网精选答问（已选 ' + list.length + ' 条）';
+      subtitle = scope.label || '检索结果勾选导出';
+      base = '法答网精选答问_选中' + list.length + '条_' + today();
+    } else if (scope.kw) {
+      // 按关键词导出（检索词一键下载全篇匹配结果）
+      var low = String(scope.kw).toLowerCase();
+      list = all.filter(function (x) {
+        return ((x.question || '') + (x.answer || '') + (x.batchTitle || '') + (x.topic || '') +
+          (x.consultant || '') + (x.expert || '')).toLowerCase().indexOf(low) >= 0;
+      });
+      if (!list.length) return null;
+      title = '法答网精选答问（检索「' + scope.kw + '」）';
+      subtitle = '关键词「' + scope.kw + '」匹配 ' + list.length + ' 条';
+      base = '法答网精选答问_检索_' + safeName(scope.kw) + '_' + list.length + '条_' + today();
     } else if (scope.batch) {
       list = all.filter(function (q) { return q.batch == scope.batch; });
       if (!list.length) return null;
@@ -411,7 +430,20 @@
     var opts = '<option value="all">全部问答（' + all.length + '条）</option>';
     batches.forEach(function (b) { opts += '<option value="' + b + '">第' + b + '批</option>'; });
     sel.innerHTML = opts;
-    if (initialScope && initialScope.qa) {
+    // 动态范围：勾选的 ID 列表 / 关键词，作为置顶选项注入
+    window.__expDynamic = null;
+    if (initialScope && initialScope.ids && initialScope.ids.length) {
+      window.__expDynamic = { ids: initialScope.ids.slice(), label: initialScope.label || '' };
+      var dynLabel = initialScope.label || ('已选 ' + initialScope.ids.length + ' 条');
+      sel.innerHTML = '<option value="__dynamic">' + escHtml(dynLabel) + '</option>' + opts;
+      sel.value = '__dynamic';
+      sel.disabled = false;
+    } else if (initialScope && initialScope.kw) {
+      window.__expDynamic = { kw: initialScope.kw };
+      sel.innerHTML = '<option value="__dynamic">检索「' + escHtml(initialScope.kw) + '」的结果</option>' + opts;
+      sel.value = '__dynamic';
+      sel.disabled = false;
+    } else if (initialScope && initialScope.qa) {
       var q = all.filter(function (x) { return x.id === initialScope.qa; })[0];
       if (q) sel.innerHTML = '<option value="qa:' + q.id + '">本篇 · ' + escHtml(String(q.question).slice(0, 24)) + '</option>' + opts;
       sel.value = 'qa:' + initialScope.qa;
@@ -438,6 +470,7 @@
   function currentScope() {
     var sel = document.getElementById('expRange');
     var v = sel.value;
+    if (v === '__dynamic' && window.__expDynamic) return window.__expDynamic;
     if (v.indexOf('qa:') === 0) return { qa: v.slice(3) };
     if (v === 'all') return { all: true };
     return { batch: v };
