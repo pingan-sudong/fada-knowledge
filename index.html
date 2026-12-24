@@ -2429,6 +2429,18 @@ window.FADA_DATA = [
  }
 ];
 </script>
+<script>
+/* 云端数据自同步 · 启动缓存恢复（独立模块，不改动原有界面与逻辑） */
+(function(){
+  try{
+    var c=localStorage.getItem('fada_cloud_data_v1');
+    if(!c)return;
+    var arr=JSON.parse(c);
+    if(Array.isArray(arr)&&arr.length>(window.FADA_DATA||[]).length) window.FADA_DATA=arr;
+  }catch(e){}
+})();
+</script>
+
 <script type="text/plain" id="__lib_jspdf">
 /** @license
  *
@@ -3744,7 +3756,7 @@ function pad(n){return n<10?'0'+n:''+n}
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.4.3';
+  var APP_VERSION = '1.4.4';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
@@ -4097,6 +4109,52 @@ if(S.autoVer){
     }).catch(function(){});
   },2600);
 }
+})();
+</script>
+
+<script>
+/* 云端数据自同步 · 拉取线上最新 data.js（APK 原生环境优先，网页同源兜底） */
+(function(){
+  var LS='fada_cloud_data_v1';
+  var URLS=[
+    'https://pingan-sudong.github.io/fada-knowledge/data.js',
+    'https://a2180a04e7ff343b6.app.workbuddy.host/data.js?sharecode=DL3U4NK3IF'
+  ];
+  function nativeHttp(){
+    var C=window.Capacitor;
+    function pick(o){return o&&typeof o.get==='function'?o:null;}
+    if(C&&C.Plugins){var h=pick(C.Plugins.CapacitorHttp)||pick(C.Plugins.Http);if(h)return h;}
+    return pick(window.CapacitorHttp);
+  }
+  function get(url){
+    var H=nativeHttp();
+    if(H){return Promise.resolve(H.get({url:url,headers:{},timeout:15000})).then(function(r){
+      return typeof r.data==='string'?r.data:JSON.stringify(r.data||{});});}
+    return fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();});
+  }
+  function parse(t){
+    var m=t.match(/window\.FADA_DATA\s*=\s*(\[[\s\S]*\])\s*;/);
+    if(!m)throw new Error('bad format');
+    var arr=JSON.parse(m[1]);
+    if(!Array.isArray(arr)||!arr.length)throw new Error('empty');
+    return arr;
+  }
+  function run(){
+    var i=0;
+    function next(){
+      if(i>=URLS.length)return;
+      var u=URLS[i++]+(URLS[i-1].indexOf('?')>=0?'&':'?')+'_t='+Date.now();
+      get(u).then(function(t){
+        var arr=parse(t);
+        if(arr.length>(window.FADA_DATA||[]).length){
+          try{localStorage.setItem(LS,JSON.stringify(arr));}catch(e){}
+          location.reload();
+        }
+      }).catch(next);
+    }
+    next();
+  }
+  setTimeout(run,1500);
 })();
 </script>
 </body>
