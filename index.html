@@ -1312,6 +1312,9 @@ function exportPDF(list,title,ok,fail){
       var qHead=6.8+12.4, aHead=4.5+6.8+11.6;
       var est=qHead+qLines.length*lineH(13,1.5)+aHead+aLines.length*lineH(10.8,1.85)+tailLines.length*lineH(9,1.5)+12;
       if(y+est>BOTTOM+0.01 && est<=(BOTTOM-MT))newPage();
+      // 首屏绑定：问题 + 答疑开头至少两行放不下时，整条移到下一页，避免问题与答疑被分页拆开
+      var firstBlock=qHead+qLines.length*lineH(13,1.5)+aHead+lineH(10.8,1.85)*2;
+      if(y+firstBlock>BOTTOM+0.01 && firstBlock<=(BOTTOM-MT))newPage();
 
       // 批次信息标签行（横向按实际宽度推进）
       var bx=ML;
