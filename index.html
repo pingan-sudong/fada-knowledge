@@ -1232,7 +1232,7 @@ function exportPDF(list,title,ok,fail){
     doc.addFont('fada.ttf','fada','normal');
     doc.setFont('fada','normal');
 
-    /* 与 App 阅读页一致的淡蓝简约风：蓝色标签、问题作大标题、答疑行距舒展、卡片式留白 */
+    /* 与 App 阅读页一致的淡蓝简约风：蓝色标签、问题作大标题、正文两端对齐、卡片式留白 */
     var PW=210,PH=297;
     var ML=20,MR=20,MT=20,MB=20;         // 宽松页边距，版心 170mm
     var CW=PW-ML-MR;
@@ -1254,13 +1254,40 @@ function exportPDF(list,title,ok,fail){
       });
       return out;
     }
-    // put 的 y 按「文字基线」处理：保证顶边不越过 pageTop
     function put(text,size,col,x,mul){
       var lh=lineH(size,mul);
       if(y+lh>BOTTOM+0.01)newPage();
       style(size,col);
-      doc.text(text,x==null?ML:x,y);
+      doc.text(text,x==null?ML:x,y,{charSpace:0});
       y+=lh;
+    }
+    // 两端对齐：用 charSpace 把非末行撑满目标宽度（1pt=0.35278mm）
+    function putJust(text,size,col,x,mul,targetW){
+      var lh=lineH(size,mul);
+      if(y+lh>BOTTOM+0.01)newPage();
+      style(size,col);
+      var w=doc.getTextWidth(text),n=text.length,cs=0;
+      var extra=targetW-w;
+      if(n>1 && extra>0.3){
+        var per=extra/n;
+        if(per<=2.4)cs=per/0.35278;   // 限制最大字距，避免过疏
+      }
+      doc.text(text,x==null?ML:x,y,cs?{charSpace:cs}:{charSpace:0});
+      y+=lh;
+    }
+    // 按段落折行，段内非末行两端对齐，段间留空；首行可缩进两字符
+    function foldBody(text,size,width,targetW,col,mul,indent){
+      style(size,col);
+      var out=[];
+      String(text==null?'':text).replace(/\r\n/g,'\n').split(/\n/).forEach(function(seg){
+        if(!seg.trim()){out.push({text:'',gap:true});return}
+        var ls=doc.splitTextToSize(seg,width);
+        ls.forEach(function(l,li){
+          var t=(li===0&&indent)?'　　'+l:l;
+          out.push({text:t,size:size,col:col,x:ML,m:mul,justify:li<ls.length-1,targetW:targetW});
+        });
+      });
+      return out;
     }
     // 浅蓝圆角标签（模拟 App 的 badge），返回 {w,h}；yy 为顶边
     function badge(label,size,x,yy,bg,fg){
@@ -1269,7 +1296,7 @@ function exportPDF(list,title,ok,fail){
       var w=doc.getTextWidth(label)+padX*2;
       doc.setFillColor(bg[0],bg[1],bg[2]);
       doc.roundedRect(x,yy,w,h,1.6,1.6,'F');
-      doc.text(label,x+padX,yy+h-padY-0.3);
+      doc.text(label,x+padX,yy+h-padY-0.3,{charSpace:0});
       return {w:w,h:h};
     }
 
@@ -1287,7 +1314,7 @@ function exportPDF(list,title,ok,fail){
 
     /* 逐条卡片式排版 */
     list.forEach(function(q,i){
-      var qLines=fold(q.question,13,CW-6);
+      var qLines=fold(q.question,13,CW-3.5);
       var parsed=(function(){
         var ans=String(q.answer||''),tail=[];
         var m=ans.match(/(\n|\r)+\s*咨询人[：:][\s\S]*$/);
@@ -1304,15 +1331,13 @@ function exportPDF(list,title,ok,fail){
         }
         return {ans:ans,tail:tail};
       })();
-      var aLines=fold(parsed.ans,10.8,CW-8);
-      if(aLines.length)aLines[0]='　　'+aLines[0];
+      // 折行宽度贴近版心（留 0.5mm 余量），首行缩进在折行内处理
+      var bodyLines=foldBody(parsed.ans,10.8,CW-0.5,CW,C.ink2,1.85,true);
       var tailLines=[];
       parsed.tail.forEach(function(t){fold(t,9,CW).forEach(function(x){tailLines.push(x)})});
-      // 估算整卡高度，放不下则整体移至新页
       var qHead=6.8+12.4, aHead=4.5+6.8+11.6;
-      var est=qHead+qLines.length*lineH(13,1.5)+aHead+aLines.length*lineH(10.8,1.85)+tailLines.length*lineH(9,1.5)+12;
+      var est=qHead+qLines.length*lineH(13,1.5)+aHead+bodyLines.length*lineH(10.8,1.85)+tailLines.length*lineH(9,1.5)+12;
       if(y+est>BOTTOM+0.01 && est<=(BOTTOM-MT))newPage();
-      // 首屏绑定：问题 + 答疑开头至少两行放不下时，整条移到下一页，避免问题与答疑被分页拆开
       var firstBlock=qHead+qLines.length*lineH(13,1.5)+aHead+lineH(10.8,1.85)*2;
       if(y+firstBlock>BOTTOM+0.01 && firstBlock<=(BOTTOM-MT))newPage();
 
@@ -1320,32 +1345,40 @@ function exportPDF(list,title,ok,fail){
       var bx=ML;
       var b1=badge('第'+q.batch+'批',8.5,bx,y,C.blueSoft,C.blueDeep);bx+=b1.w+2.5;
       if(q.topic){var b2=badge(q.topic,8.5,bx,y,C.blueSoft,C.blueDeep);bx+=b2.w+2.5}
-      if(q.date){style(8.5,C.ink3);doc.text(q.date,bx+1,y+b1.h-1.9)}
+      if(q.date){style(8.5,C.ink3);doc.text(q.date,bx+1,y+b1.h-1.9,{charSpace:0})}
       y+=b1.h+3.5;
 
-      // 问题区：蓝色竖条 + 小标签 + 大标题（标签与首两行绑定，防孤立）
+      // 问题区：蓝色竖条 + 小标签 + 大标题（非末行两端对齐）
       if(y+6.8+12.4+lineH(13,1.5)*2>BOTTOM+0.01)newPage();
       var barH=6.8+2+qLines.length*lineH(13,1.5);
       doc.setFillColor(C.blue[0],C.blue[1],C.blue[2]);
       doc.rect(ML,y,1.2,barH,'F');
       badge('问题',8.5,ML+3.5,y,C.blueSoft,C.blueDeep);
-      y+=12.4;          // 到问题首行基线（避开标签底边 + 字高）
-      qLines.forEach(function(t){put(t,13,C.ink,ML+3.5,1.5)});
+      y+=12.4;
+      qLines.forEach(function(t,qi){if(qi<qLines.length-1)putJust(t,13,C.ink,ML+3.5,1.5,CW-3.5);else put(t,13,C.ink,ML+3.5,1.5)});
       y+=2.5;
 
-      // 答疑区：细分隔线 + 标签 + 舒展正文（标签与首两行绑定，防孤立）
+      // 答疑区：细分隔线 + 标签 + 两端对齐正文
       if(y+4.5+6.8+11.6+lineH(10.8,1.85)*2>BOTTOM+0.01)newPage();
       doc.setDrawColor(C.line[0],C.line[1],C.line[2]);doc.setLineWidth(0.35);
       doc.line(ML,y,ML+CW,y);y+=4.5;
       badge('答疑意见',8.5,ML,y,C.blueSoft,C.blueDeep);
-      y+=11.6;          // 到答疑首行基线（避开标签底边 + 字高）
-      var cut=Math.max(0,aLines.length-1);
-      aLines.slice(0,cut).forEach(function(t){put(t,10.8,C.ink2,ML,1.85)});
-      var keep=aLines.slice(cut).map(function(t){return {text:t,s:10.8,c:C.ink2,x:ML,m:1.85}});
+      y+=11.6;
+      var cut=Math.max(0,bodyLines.length-2);
+      bodyLines.slice(0,cut).forEach(function(L){
+        if(L.gap){y+=2.4;return}
+        if(L.justify)putJust(L.text,L.size,L.col,L.x,L.m,L.targetW);
+        else put(L.text,L.size,L.col,L.x,L.m);
+      });
+      var keep=bodyLines.slice(cut).map(function(L){return L.gap?{gap:true}:{text:L.text,s:L.size,c:L.col,x:L.x,m:L.m,j:L.justify,tw:L.targetW}});
       tailLines.forEach(function(t){keep.push({text:t,s:9,c:C.ink3,x:ML,m:1.5})});
-      var keepH=keep.reduce(function(s,L){return s+lineH(L.s,L.m)},0);
+      var keepH=keep.reduce(function(s2,L){return s2+(L.gap?2.4:lineH(L.s,L.m))},0);
       if(y+keepH>BOTTOM+0.01 && keepH<=(BOTTOM-MT))newPage();
-      keep.forEach(function(L){put(L.text,L.s,L.c,L.x,L.m)});
+      keep.forEach(function(L){
+        if(L.gap){y+=2.4;return}
+        if(L.j)putJust(L.text,L.s,L.c,L.x,L.m,L.tw);
+        else put(L.text,L.s,L.c,L.x,L.m);
+      });
       y+=10;
     });
 
@@ -1354,9 +1387,9 @@ function exportPDF(list,title,ok,fail){
     for(var p=1;p<=pages;p++){
       doc.setPage(p);
       style(8.5,C.ink3);
-      doc.text('— '+p+' / '+pages+' —',PW/2,PH-10,{align:'center'});
+      doc.text('— '+p+' / '+pages+' —',PW/2,PH-10,{align:'center',charSpace:0});
       style(7.5,C.ink3);
-      doc.text('数据来源：最高人民法院官网 · 法答网精选答问（court.gov.cn）',ML,PH-6);
+      doc.text('数据来源：最高人民法院官网 · 法答网精选答问（court.gov.cn）',ML,PH-6,{charSpace:0});
     }
     ok(doc.output('blob'));
   }catch(e){fail(e.message||'生成失败')}
