@@ -1232,94 +1232,133 @@ function exportPDF(list,title,ok,fail){
     doc.addFont('fada.ttf','fada','normal');
     doc.setFont('fada','normal');
 
+    /* 与 App 阅读页一致的淡蓝简约风：蓝色标签、问题作大标题、答疑行距舒展、卡片式留白 */
     var PW=210,PH=297;
-    var ML=28,MR=26,MT=37,MB=35;         // 公文页边距（上/下/左/右）
-    var CW=PW-ML-MR;                     // 版心宽 156mm
-    var BOTTOM=PH-MB;                    // 版心底 262mm
+    var ML=20,MR=20,MT=20,MB=20;         // 宽松页边距，版心 170mm
+    var CW=PW-ML-MR;
+    var BOTTOM=PH-MB;
     var y=MT;
-
-    var C={h1:[28,46,64],h2:[28,46,64],meta:[93,112,135],batch:[46,127,208],body:[38,54,70],tail:[93,112,135]};
+    var C={
+      blue:[46,127,208], blueDeep:[31,99,168], blueSoft:[230,241,252], blueLine:[211,231,250],
+      ink:[28,46,64], ink2:[88,112,135], ink3:[147,168,187], line:[231,240,248]
+    };
     function style(size,col){doc.setFont('fada','normal');doc.setFontSize(size);doc.setTextColor(col[0],col[1],col[2])}
-    function lineH(size){return size>=20?11.5:(size>=14?9.2:size/72*25.4*1.6)}
+    function lineH(size,mul){return size/72*25.4*(mul||1.65)}
     function newPage(){doc.addPage();y=MT}
-    // 折行：先按 \n 分段，再按版心宽度动态断行
     function fold(text,size,width){
-      style(size,C.body);
+      style(size,C.ink);
       var out=[];
       String(text==null?'':text).split(/\r?\n/).forEach(function(seg){
         if(!seg){out.push('');return}
-        var ls=doc.splitTextToSize(seg,width);
-        Array.prototype.push.apply(out,ls);
+        Array.prototype.push.apply(out,doc.splitTextToSize(seg,width));
       });
       return out;
     }
-    function put(text,size,col){
-      var lh=lineH(size);
+    // put 的 y 按「文字基线」处理：保证顶边不越过 pageTop
+    function put(text,size,col,x,mul){
+      var lh=lineH(size,mul);
       if(y+lh>BOTTOM+0.01)newPage();
       style(size,col);
-      doc.text(text,ML,y);
+      doc.text(text,x==null?ML:x,y);
       y+=lh;
     }
-    // keep 组：整组放不下就整体移下一页，保证尾部与正文末行同页
-    function putGroup(lines){
-      var need=0;lines.forEach(function(L){need+=lineH(L.size)});
-      if(y+need>BOTTOM+0.01 && need<=(BOTTOM-MT))newPage();
-      lines.forEach(function(L){put(L.text,L.size,L.col)});
+    // 浅蓝圆角标签（模拟 App 的 badge），返回 {w,h}；yy 为顶边
+    function badge(label,size,x,yy,bg,fg){
+      style(size,fg);
+      var padX=3.2,padY=1.9,h=size/72*25.4+padY*2;
+      var w=doc.getTextWidth(label)+padX*2;
+      doc.setFillColor(bg[0],bg[1],bg[2]);
+      doc.roundedRect(x,yy,w,h,1.6,1.6,'F');
+      doc.text(label,x+padX,yy+h-padY-0.3);
+      return {w:w,h:h};
     }
 
-    // 文档标题
-    fold(title,22,CW).forEach(function(t){put(t,22,C.h1)});
-    put('最高人民法院 · 法答网精选答问 · 共 '+list.length+' 条',10.5,C.meta);
+    /* 顶部蓝色装饰条 + 文档页眉 */
+    doc.setFillColor(C.blue[0],C.blue[1],C.blue[2]);
+    doc.rect(0,0,PW,2.6,'F');
+    y=MT+2;
+    var hb=badge('最高人民法院 · 法答网精选答问',8.5,ML,y,C.blueSoft,C.blueDeep);
+    y+=hb.h+13;                       // 主标题基线：避开标签底边 + 17pt 字高
+    fold(title,17,CW).forEach(function(t){put(t,17,C.ink,ML,1.35)});
+    put('法答网精选答问知识库 · 共 '+list.length+' 条 · 导出于 '+nowStr().slice(0,10),9,C.ink3,ML,1.5);
     y+=2;
-    doc.setDrawColor(211,231,250);doc.line(ML,y,ML+CW,y);y+=6;
+    doc.setDrawColor(C.blueLine[0],C.blueLine[1],C.blueLine[2]);doc.setLineWidth(0.5);
+    doc.line(ML,y,ML+CW,y);y+=6;
 
-    // 正文逐条流式排版
+    /* 逐条卡片式排版 */
     list.forEach(function(q,i){
-      var idx=i+1;
-      put('第'+q.batch+'批 · '+(q.topic||'')+(q.date?' · '+q.date:''),10.5,C.batch);
-      fold(idx+'. '+q.question,16,CW).forEach(function(t){put(t,16,C.h2)});
-      y+=1.5;
-      // 从正文末尾抽离"咨询人/答疑专家"署名块（第41批部分条目自带），避免其孤立到下一页
-      var ans=String(q.answer||''),tailText=[];
-      var m=ans.match(/(\n|\r)+\s*咨询人[：:][\s\S]*$/);
-      if(m){
-        ans=ans.slice(0,m.index);
-        var c=(ans&&m[0].match(/咨询人[：:]\s*([\s\S]*?)(?=答疑专家[：:]|$)/)||[])[1];
-        var e=(m[0].match(/答疑专家[：:]\s*([\s\S]*)$/)||[])[1];
-        function clean(x){return String(x||'').replace(/\s+/g,' ').trim()}
-        if(clean(c))tailText.push('咨询人：'+clean(c));
-        if(clean(e))tailText.push('答疑专家：'+clean(e));
-      }else{
-        // 正文未自带署名块时，用结构化字段（若有）
-        if(q.consultant)tailText.push('咨询人：'+String(q.consultant).replace(/\s+/g,' ').trim());
-        if(q.expert)tailText.push('答疑专家：'+String(q.expert).replace(/\s+/g,' ').trim());
-      }
-      // 正文主体（首行缩进两字符）
-      var body=fold(ans,16,CW-8);
-      if(body.length)body[0]='　　'+body[0];
-      var bodyLines=body.map(function(t){return {text:t,size:16,col:C.body}});
+      var qLines=fold(q.question,13,CW-6);
+      var parsed=(function(){
+        var ans=String(q.answer||''),tail=[];
+        var m=ans.match(/(\n|\r)+\s*咨询人[：:][\s\S]*$/);
+        if(m){
+          ans=ans.slice(0,m.index);
+          var c=(m[0].match(/咨询人[：:]\s*([\s\S]*?)(?=答疑专家[：:]|$)/)||[])[1];
+          var e=(m[0].match(/答疑专家[：:]\s*([\s\S]*)$/)||[])[1];
+          function clean(x){return String(x||'').replace(/\s+/g,' ').trim()}
+          if(clean(c))tail.push('咨询人：'+clean(c));
+          if(clean(e))tail.push('答疑专家：'+clean(e));
+        }else{
+          if(q.consultant)tail.push('咨询人：'+String(q.consultant).replace(/\s+/g,' ').trim());
+          if(q.expert)tail.push('答疑专家：'+String(q.expert).replace(/\s+/g,' ').trim());
+        }
+        return {ans:ans,tail:tail};
+      })();
+      var aLines=fold(parsed.ans,10.8,CW-8);
+      if(aLines.length)aLines[0]='　　'+aLines[0];
       var tailLines=[];
-      tailText.forEach(function(t){fold(t,10.5,CW).forEach(function(x){tailLines.push({text:x,size:10.5,col:C.tail})})});
-      if(tailLines.length)y+=2;
-      // 正文末行 + 署名块 绑定成 keep 组，保证同页（用户核心诉求：尾部不脱离本条）
-      var cut=Math.max(0,bodyLines.length-1);
-      var normal=bodyLines.slice(0,cut);
-      var keep=bodyLines.slice(cut).concat(tailLines);
-      normal.forEach(function(L){put(L.text,L.size,L.col)});
-      if(keep.length)putGroup(keep);
-      y+=7; // 条间留白
+      parsed.tail.forEach(function(t){fold(t,9,CW).forEach(function(x){tailLines.push(x)})});
+      // 估算整卡高度，放不下则整体移至新页
+      var qHead=6.8+12.4, aHead=4.5+6.8+11.6;
+      var est=qHead+qLines.length*lineH(13,1.5)+aHead+aLines.length*lineH(10.8,1.85)+tailLines.length*lineH(9,1.5)+12;
+      if(y+est>BOTTOM+0.01 && est<=(BOTTOM-MT))newPage();
+
+      // 批次信息标签行（横向按实际宽度推进）
+      var bx=ML;
+      var b1=badge('第'+q.batch+'批',8.5,bx,y,C.blueSoft,C.blueDeep);bx+=b1.w+2.5;
+      if(q.topic){var b2=badge(q.topic,8.5,bx,y,C.blueSoft,C.blueDeep);bx+=b2.w+2.5}
+      if(q.date){style(8.5,C.ink3);doc.text(q.date,bx+1,y+b1.h-1.9)}
+      y+=b1.h+3.5;
+
+      // 问题区：蓝色竖条 + 小标签 + 大标题（标签与首两行绑定，防孤立）
+      if(y+6.8+12.4+lineH(13,1.5)*2>BOTTOM+0.01)newPage();
+      var barH=6.8+2+qLines.length*lineH(13,1.5);
+      doc.setFillColor(C.blue[0],C.blue[1],C.blue[2]);
+      doc.rect(ML,y,1.2,barH,'F');
+      badge('问题',8.5,ML+3.5,y,C.blueSoft,C.blueDeep);
+      y+=12.4;          // 到问题首行基线（避开标签底边 + 字高）
+      qLines.forEach(function(t){put(t,13,C.ink,ML+3.5,1.5)});
+      y+=2.5;
+
+      // 答疑区：细分隔线 + 标签 + 舒展正文（标签与首两行绑定，防孤立）
+      if(y+4.5+6.8+11.6+lineH(10.8,1.85)*2>BOTTOM+0.01)newPage();
+      doc.setDrawColor(C.line[0],C.line[1],C.line[2]);doc.setLineWidth(0.35);
+      doc.line(ML,y,ML+CW,y);y+=4.5;
+      badge('答疑意见',8.5,ML,y,C.blueSoft,C.blueDeep);
+      y+=11.6;          // 到答疑首行基线（避开标签底边 + 字高）
+      var cut=Math.max(0,aLines.length-1);
+      aLines.slice(0,cut).forEach(function(t){put(t,10.8,C.ink2,ML,1.85)});
+      var keep=aLines.slice(cut).map(function(t){return {text:t,s:10.8,c:C.ink2,x:ML,m:1.85}});
+      tailLines.forEach(function(t){keep.push({text:t,s:9,c:C.ink3,x:ML,m:1.5})});
+      var keepH=keep.reduce(function(s,L){return s+lineH(L.s,L.m)},0);
+      if(y+keepH>BOTTOM+0.01 && keepH<=(BOTTOM-MT))newPage();
+      keep.forEach(function(L){put(L.text,L.s,L.c,L.x,L.m)});
+      y+=10;
     });
 
-    // 页脚页码（公文规范居中）
+    /* 页脚：页码 + 来源说明 */
     var pages=doc.getNumberOfPages();
     for(var p=1;p<=pages;p++){
       doc.setPage(p);
-      style(9,C.meta);
-      doc.text('— '+p+' / '+pages+' —',PW/2,PH-16,{align:'center'});
+      style(8.5,C.ink3);
+      doc.text('— '+p+' / '+pages+' —',PW/2,PH-10,{align:'center'});
+      style(7.5,C.ink3);
+      doc.text('数据来源：最高人民法院官网 · 法答网精选答问（court.gov.cn）',ML,PH-6);
     }
     ok(doc.output('blob'));
   }catch(e){fail(e.message||'生成失败')}
 }
+
 function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'}
 function nowStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function pad(n){return n<10?'0'+n:''+n}
