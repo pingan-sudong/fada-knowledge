@@ -1226,13 +1226,13 @@ function renderUpdate(){
   '<div class="card-sec"><div class="sec-h">内容更新 · 直连最高人民法院官网</div>'+
     '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div><div class="up-tx"><div class="t">法答网精选答问</div><div class="d">当前 '+DATA.length+' 条 · 最近同步 '+esc(LS.get('fada_sync','2026-12-19 08:06'))+'</div></div><button class="up-btn" id="uContent">检查更新</button></div>'+
     '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg></div><div class="up-tx"><div class="t">新答复自动推送</div><div class="d">有最新答复时弹出通知提醒</div></div><div class="toggle '+(S.autoPush?'on':'')+'" id="tPush"></div></div></div>'+
-  '<div class="card-sec"><div class="sec-h">版本更新</div>'+
+  (inNativeApp()? '<div class="card-sec"><div class="sec-h">版本更新</div>'+
     '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></div><div class="up-tx"><div class="t">当前版本 <span class="ver-badge">v'+(window.FADAVersion?FADAVersion.current:'1.4.5')+'</span></div><div class="d">检查更新弹出日志，点更新显示下载进度</div></div><button class="up-btn ghost" id="uVer">检查版本</button></div>'+
-    '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div><div class="up-tx"><div class="t">启动时自动检查版本</div><div class="d">进入应用时静默检查新版本</div></div><div class="toggle '+(S.autoVer?'on':'')+'" id="tVer"></div></div></div>'+
-  ''+'<div class="card-sec"><div class="sec-h">显示问题反馈</div><div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></div><div class="up-tx"><div class="t">邮件反馈</div><div class="d">自动附带机型、屏幕、安全区和页面状态；截图请手动添加</div></div><button class="up-btn ghost" id="uEmail">发邮件</button></div><div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></div><div class="up-tx"><div class="t">复制诊断信息</div><div class="d">邮箱不可用时，可复制后发到群聊或工单</div></div><button class="up-btn ghost" id="uCopyDiag">复制</button></div></div>'+'<div style="text-align:center;color:var(--ink-3);font-size:11px;padding:18px 0 30px;line-height:1.9">法答网精选答问 · 内容源自最高人民法院官网<br>纯文字阅读器 · 手机 / 平板自适应<br><span style="opacity:.7">网页演示版 Demo</span></div>';
-  $('#uContent').onclick=function(){checkUpdate('content')};$('#uVer').onclick=function(){checkUpdate('version')};
+    '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div><div class="up-tx"><div class="t">启动时自动检查版本</div><div class="d">进入应用时静默检查新版本</div></div><div class="toggle '+(S.autoVer?'on':'')+'" id="tVer"></div></div></div>'+ '' : '')+
+  '<div class="card-sec"><div class="sec-h">显示问题反馈</div><div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></div><div class="up-tx"><div class="t">邮件反馈</div><div class="d">自动附带机型、屏幕、安全区和页面状态；截图请手动添加</div></div><button class="up-btn ghost" id="uEmail">发邮件</button></div><div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></div><div class="up-tx"><div class="t">复制诊断信息</div><div class="d">邮箱不可用时，可复制后发到群聊或工单</div></div><button class="up-btn ghost" id="uCopyDiag">复制</button></div></div>'+'<div style="text-align:center;color:var(--ink-3);font-size:11px;padding:18px 0 30px;line-height:1.9">法答网精选答问 · 内容源自最高人民法院官网<br>纯文字阅读器 · 手机 / 平板自适应<br><span style="opacity:.7">网页演示版 Demo</span></div>';
+  $('#uContent').onclick=function(){checkUpdate('content')};var _uVer=$('#uVer');if(_uVer)_uVer.onclick=function(){checkUpdate('version')};
   $('#tPush').onclick=function(){S.autoPush=!S.autoPush;LS.set('fada_push',S.autoPush);renderUpdate()};
-  $('#tVer').onclick=function(){S.autoVer=!S.autoVer;LS.set('fada_vercheck',S.autoVer);renderUpdate()};
+  var _tVer=$('#tVer');if(_tVer)_tVer.onclick=function(){S.autoVer=!S.autoVer;LS.set('fada_vercheck',S.autoVer);renderUpdate()};
   var emailBtn=$('#uEmail'),copyBtn=$('#uCopyDiag');
   if(emailBtn)emailBtn.onclick=openFeedbackEmail;
   if(copyBtn)copyBtn.onclick=copyDiagnostics;
@@ -2011,7 +2011,7 @@ updateBadge();renderAll();
 })();
 if(S.autoPush && toNotify().length)setTimeout(function(){showNewTip();showToast()},2200);
 // 启动静默检查版本：发现新版本才提示，且同一版本只提示一次（避免反复弹）
-if(S.autoVer){
+if(S.autoVer && inNativeApp()){
   LS.set('fada_lastcheck',nowStr());
   if(window.FADAVersion)setTimeout(function(){
     window.FADAVersion.check(true).then(function(r){
