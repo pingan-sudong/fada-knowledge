@@ -2,10 +2,14 @@
 
 把最高人民法院「法答网」精选答问整理成一个免费、可离线、多端通用的知识库。
 
-**在线使用（唯一入口）**：https://pingan-sudong.github.io/fada-knowledge/
+**在线使用**：https://pingan-sudong.github.io/fada-knowledge/
+**国内镜像 / APK 下载**：https://gitee.com/sudong22/fada-knowledge
 
-## 当前版本 v1.4.5
+## 当前版本 v1.4.6
 
+- **多手机屏幕适配**：流式字号（clamp）、100dvh 全屏高度、刘海/手势条安全区、横屏矮屏单列、折叠屏展开态加宽；280–430px 主流机型与 844×390 横屏实测无横向溢出。网页版与 APK 同步生效。
+- **版本口径统一 1.4.6**：弹窗、version.js、README、APK 四处一致；网页端不再展示版本号，版本卡片与启动检查只在 APK 内生效。
+- **国内下载通道**：APK 更新检查改为 Gitee 优先（`gitee.com/sudong22/fada-knowledge`），GitHub Pages 备用，workbuddy 兜底。
 - **平板竖屏全适配**：响应式断点下调至 768px，iPad 竖屏（768 / 820 / 834px）与横屏均显示两列布局；网页版与 APK 同步生效。
 - 淡蓝简约版应用图标，桌面辨识度更高。
 - 真实版本联网检查，同一版本只提醒一次。
@@ -36,6 +40,7 @@
 ## 文件
 
 - `index.html`：完整应用（自包含，含数据 / 字体 / PDF 组件）
-- `法答网精选答问.apk`：安卓安装包 v1.4.5
+- `法答网精选答问.apk`：安卓安装包 v1.4.6（versionCode 25，与 1.4.5 同签名，可覆盖升级）
+- Gitee 发布页（推荐下载）：https://gitee.com/sudong22/fada-knowledge/releases/tag/v1.4.6-code25
 - `version.json`：版本真相源，供联网检查使用
 - `法答网知识库_二维码宣传图.png` / `法答网知识库_多端使用说明.png`：宣传物料
