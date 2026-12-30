@@ -1,6 +1,6 @@
 /* 法答网精选答问知识库 —— 版本在线更新模块
  * 网页版：同源读取 version.json。
- * APK 环境：依次尝试候选线上地址读取 version.json（GitHub 优先，workbuddy 兜底），
+ * APK 环境：依次尝试候选线上地址读取 version.json（Gitee 优先，GitHub Pages 备用，workbuddy 兜底），
  *           与内置 APP_VERSION 对比；线上版本更高时提示下载安装。
  * 这样即便 GitHub Pages 尚未部署，旧版也能通过兜底地址收到更新提示。
  */
@@ -8,12 +8,13 @@
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.4.5';
+  var APP_VERSION = '1.4.6';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
-    'https://pingan-sudong.github.io/fada-knowledge/',                       // GitHub Pages（主）
-    'https://a2180a04e7ff343b6.app.workbuddy.host/?sharecode=DL3U4NK3IF' // workbuddy（兜底，仍在线）
+    'https://gitee.com/sudong22/fada-knowledge/raw/master/',                // Gitee（国内主通道）
+    'https://pingan-sudong.github.io/fada-knowledge/',                      // GitHub Pages（海外/备用）
+    'https://a2180a04e7ff343b6.app.workbuddy.host/?sharecode=DL3U4NK3IF'  // workbuddy（兜底）
   ];
 
   function isNative() {
