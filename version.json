@@ -1,11 +1,11 @@
 {
-  "version": "1.4.7",
-  "versionCode": 26,
-  "notes": "PDF 导出排版修复：正文按 GB/T 9704-2012 重排——行尾不再冲出右边界（原字距换算多乘 2.83 倍）、首行缩进 2 字（原全角空格在该字体里宽度为 0）、行距固定 28pt、每面 22 行、页码回到底边 7mm；重建四套字体子集（3942 字，修复“奸淫幼女”等字被吞掉的漏字问题）；条目改「问：/答：」官方体例。",
-  "apkUrl": "https://gitee.com/sudong22/fada-knowledge/releases/download/v1.4.7-code26/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE-v1.4.7.apk",
+  "version": "1.4.8",
+  "versionCode": 27,
+  "notes": "PDF 排版修复（补齐 1.4.7 遗漏）：原文分段处每段首行缩进 2 字、段间不再空行，解决“段落之间存在大段空白、段落顶格”的问题；正文按 GB/T 9704-2012 版心排版，行距 28pt、每面 22 行、页码距版心下 7mm。",
+  "apkUrl": "https://gitee.com/sudong22/fada-knowledge/releases/download/v1.4.8-code27/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE-v1.4.8.apk",
   "mirrors": {
     "gitee": "https://gitee.com/sudong22/fada-knowledge",
-    "giteeRelease": "https://gitee.com/sudong22/fada-knowledge/releases/tag/v1.4.7-code26",
+    "giteeRelease": "https://gitee.com/sudong22/fada-knowledge/releases/tag/v1.4.8-code27",
     "github": "https://github.com/pingan-sudong/fada-knowledge",
     "githubPages": "https://pingan-sudong.github.io/fada-knowledge/"
   },

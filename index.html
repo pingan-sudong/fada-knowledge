@@ -1406,6 +1406,13 @@ function buildMD(list,title){
    条目按法答网官方发布体例「问：…… / 答：……」排列，段间不空行，条间空半行。
    页码 4号（14pt）「— N —」居中，位于版心下边缘下 7mm。
    注：全角空格在字体子集里无字形，缩进一律用坐标偏移，不用空格占位。 */
+/* ============ PDF 导出：国家公文格式（GB/T 9704-2012）+ 法答网官方问答体例 ============
+   A4；页边距 上37 下35 左28 右26mm；版心 156×225mm。
+   标题 2号小标宋（22pt）居中，副标题 4号仿宋居中，下方 0.4pt 黑色分隔线。
+   正文 3号仿宋 16pt，固定行距 28pt，每面 22 行，每段首行缩进 2 字。
+   条目按法答网官方发布体例「问：…… / 答：……」排列，段间不空行，条间空半行。
+   页码 4号（14pt）「— N —」居中，位于版心下边缘下 7mm。
+   注：全角空格在字体子集里无字形，缩进一律用坐标偏移，不用空格占位。 */
 function exportPDF(list,title,pref,ok,fail){
   if(typeof pref==='function'){fail=ok;ok=pref;pref={}}
   pref=pref||{};
@@ -1459,33 +1466,27 @@ function exportPDF(list,title,pref,ok,fail){
       if(cur)lines.push(cur);
       return lines;
     }
-    /* 输出一个段落：首行可选缩进，除段末行外两端对齐（字距按 mm 分发） */
+    /* 输出一个段落：按原文换行切成自然段，每段首行缩进 2 字、段间不空行（GB/T 9704 正文体例） */
     function emit(text,size,opt){
       opt=opt||{};
       var ind=opt.indent?IND:0;
       var segs=String(text==null?'':text).replace(/\r\n/g,'\n').split('\n');
-      var items=[],firstSeg=true;
-      segs.forEach(function(seg){
-        if(!seg){items.push(null);return}
-        var w0=firstSeg?CW-ind:CW;
-        var ls=wrap(seg,size,w0,CW);
-        for(var i=0;i<ls.length;i++)items.push({t:ls[i],ind:(firstSeg&&i===0)?ind:0});
-        firstSeg=false;
-      });
-      for(var k=0;k<items.length;k++){
-        var it=items[k];
-        if(!it){y+=lh;row++;continue}
-        ensure();
-        var x=ML+it.ind,width=CW-it.ind;
-        style(size,opt.color||C.ink);
-        var cs=0,extra=width-doc.getTextWidth(it.t);
-        var lastLine=(k===items.length-1)||(items[k+1]===null);
-        if(!lastLine&&opt.justify&&it.t.length>1&&extra>0.2){
-          var per=extra/(it.t.length-1);
-          if(per<=MAXSTRETCH)cs=per;
+      for(var si=0;si<segs.length;si++){
+        var seg=segs[si].replace(/^[ \t　]+|[ \t　]+$/g,'');
+        if(!seg)continue;                       // 原文的空行不占版面：公文正文段间不空行
+        var ls=wrap(seg,size,CW-ind,CW);
+        for(var k=0;k<ls.length;k++){
+          ensure();
+          var first=(k===0),x=ML+(first?ind:0),width=CW-(first?ind:0);
+          style(size,opt.color||C.ink);
+          var cs=0,extra=width-doc.getTextWidth(ls[k]);
+          if(k<ls.length-1&&opt.justify&&ls[k].length>1&&extra>0.2){
+            var per=extra/(ls[k].length-1);
+            if(per<=MAXSTRETCH)cs=per;
+          }
+          doc.text(ls[k],x,y,{charSpace:cs});
+          y+=lh;row++;
         }
-        doc.text(it.t,x,y,{charSpace:cs});
-        y+=lh;row++;
       }
     }
 
@@ -1573,7 +1574,7 @@ function pad(n){return n<10?'0'+n:''+n}
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.4.7';
+  var APP_VERSION = '1.4.8';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
