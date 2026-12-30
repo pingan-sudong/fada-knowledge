@@ -1574,7 +1574,7 @@ function pad(n){return n<10?'0'+n:''+n}
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.4.8';
+  var APP_VERSION = '1.4.10';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
   var CANDIDATES = [
@@ -1770,10 +1770,10 @@ function checkUpdate(type){
     '<div class="prog-wrap"><div class="prog-lbl"><span id="uTxt">建立连接…</span><span id="uPct">0%</span></div><div class="prog"><i id="uBar"></i></div><div class="prog-detail"><span id="uStage">正在检查更新</span><span>更新进度</span></div></div>');
   var steps=isC?['连接 court.gov.cn…','获取最新清单…','比对本地数据…']:['连接更新服务器…','获取版本信息…','校验版本…'];
   var pct=0,i=0,timer=setInterval(function(){
-    pct+=16+Math.random()*14;if(pct>92)pct=92;
+    pct+=16+Math.random()*14;var CAP=isC?92:100;if(pct>CAP)pct=CAP;
     var bar=$('#uBar');if(bar){bar.style.width=pct+'%';$('#uPct').textContent=Math.round(pct)+'%';$('#uTxt').textContent=steps[Math.min(i,steps.length-1)];$('#uStage').textContent=steps[Math.min(i,steps.length-1)]}
-    i++;if(pct>=92){clearInterval(timer);setTimeout(showResult,520)}
-  },340);
+    i++;if(pct>=(isC?92:100)){clearInterval(timer);var tx2=document.getElementById('uTxt');if(tx2&&!isC)tx2.textContent='正在比对线上版本…';setTimeout(showResult,isC?520:0)}
+  },isC?340:180);
   function showResult(){
     if(isC){
       showModal('<div class="m-ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><h3>已是最新版本，无需更新</h3><p class="sub">本地 '+DATA.length+' 条问答与官网保持同步</p><div class="log-box">最近同步：'+esc(LS.get('fada_sync','2026-12-19 08:06'))+'<br>数据来源：最高人民法院官网 court.gov.cn</div><div class="m-actions"><button class="go" id="uOk">知道了</button></div>');
@@ -1784,6 +1784,7 @@ function checkUpdate(type){
     window.FADAVersion.check(true).then(function(r){
       if(r&&r.ok&&r.newer){
         // 线上有更高版本：复用统一更新弹窗（含下载进度、原生/网页两通道）
+        closeModal();   // 先关掉检查进度弹窗，避免两层叠加
         window.FADAVersion.showUpdateDialog(r.info,r.base);
       }else if(r&&r.ok){
         var cur=r.current||((window.FADAVersion&&FADAVersion.current)||'1.4.5');

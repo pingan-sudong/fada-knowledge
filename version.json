@@ -1,6 +1,6 @@
 {
- "version": "1.4.9",
- "versionCode": 28,
- "notes": "修复安卓端单文件页结构损坏：内联注入点误命中 jsPDF 源码里的 </body> 模板，导致页面显示压缩源码并报 net::ERR_INVALID_RESPONSE。现改为注入到文档最后一个 </body>，并加块长度校验；顺带精确字距分摊基数，正文右端更贴版心。",
- "apkUrl": "https://gitee.com/sudong22/fada-knowledge/releases/download/v1.4.9-code28/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE-v1.4.9.apk"
+  "version": "1.4.8",
+  "versionCode": 27,
+  "notes": "新版本正在内部测试，暂不推送",
+  "apkUrl": ""
 }

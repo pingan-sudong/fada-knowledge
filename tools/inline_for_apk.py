@@ -13,6 +13,11 @@
   https://localhost/'+(e.pdfJsUrl%7C%7C…，报 net::ERR_INVALID_RESPONSE，页面变成
   满屏压缩 JS 源码。
   正确做法：注入点必须取**最后一个** </body>（rindex），且网页版已自带的块不得重复注入。
+
+⚠️ 第二个坑（v1.4.10）：
+  网页版靠 <script src="./data.js?v=186"></script> 取数据，但 APK 的 assets/public 里并没有 data.js，
+  于是安卓端打开后数据为空（或只剩 localStorage 旧缓存），"检查官网更新"也拿不到基线。
+  现改为把 data.js 全文内联进单文件页（替换掉外部引用），彻底消除路径依赖。
 """
 import pathlib, sys
 
@@ -23,6 +28,22 @@ FONTS = {"fangsong": "仿宋", "songti": "宋体", "kaiti": "楷体", "heiti": "
 def font_block(key):
     b64 = (ROOT / "vendor" / f"font_{key}.b64").read_text().strip()
     return f'<script type="text/plain" id="__lib_font_{key}">{b64}</script>'
+
+
+def inline_data(html):
+    """把 <script src="./data.js..."></script> 替换为内联数据块。"""
+    import re
+    data = (ROOT / "data.js").read_text(encoding="utf-8")
+    if "</script" in data:
+        raise SystemExit("data.js 内含 </script，无法安全内联")
+    pat = re.compile(r'<script src="\./data\.js[^"]*"[^>]*></script>')
+    if not pat.search(html):
+        if 'id="__fada_data"' in html:
+            return html                                   # 已内联
+        raise SystemExit("index.html 里找不到 data.js 引用，无法内联")
+    block = '<script id="__fada_data">\n' + data + '\n</script>'
+    # 必须用 lambda：re.sub 的替换串会把 data.js 里的 \\n 解释成换行，导致字符串被截断
+    return pat.sub(lambda m: block, html, count=1)
 
 
 def jspdf_block():
@@ -49,10 +70,22 @@ def verify(html):
             raise SystemExit(f"{bid} 内含 </script，会提前闭合")
     if html.count("</body>") == 0:
         raise SystemExit("缺少 </body>")
+    # 数据必须内联且完整（data.js 里含裸换行，不能按严格 JSON 解析，改用条目计数比对）
+    m = re.search(r'<script id="__fada_data">(.*?)</script>', html, re.S)
+    if not m:
+        raise SystemExit("数据块缺失（__fada_data）")
+    if "window.FADA_DATA" not in m.group(1):
+        raise SystemExit("数据块内找不到 window.FADA_DATA 赋值")
+    n = m.group(1).count('"id":"') + m.group(1).count('"id": "')
+    src = (ROOT / "data.js").read_text(encoding="utf-8")
+    src_n = src.count('"id":"') + src.count('"id": "')
+    if n != src_n or n == 0:
+        raise SystemExit(f"内联条数 {n} 与 data.js {src_n} 不一致")
+    print("内联数据条数", n)
 
 
 def main(dst):
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = inline_data((ROOT / "index.html").read_text(encoding="utf-8"))
     need = []
     for key in FONTS:
         if f'id="__lib_font_{key}"' not in html:
