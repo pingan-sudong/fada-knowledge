@@ -1481,8 +1481,8 @@ function exportPDF(list,title,pref,ok,fail){
           style(size,opt.color||C.ink);
           var cs=0,extra=width-doc.getTextWidth(ls[k]);
           if(k<ls.length-1&&opt.justify&&ls[k].length>1&&extra>0.2){
-            var per=extra/(ls[k].length-1);
-            if(per<=MAXSTRETCH)cs=per;
+            var per=extra/ls[k].length;   // Tc 作用于每个字形（含末字），用总字数分摊才不越界
+            if(per<=MAXSTRETCH)cs=per;   // 字距：jsPDF 按每个字形加 Tc，导出值已按总字数分摊均
           }
           doc.text(ls[k],x,y,{charSpace:cs});
           y+=lh;row++;
