@@ -50,3 +50,37 @@
 - Gitee 发布页（推荐下载）：https://gitee.com/sudong22/fada-knowledge/releases/tag/v1.4.8-code27
 - `version.json`：版本真相源，供联网检查使用
 - `法答网知识库_二维码宣传图.png` / `法答网知识库_多端使用说明.png`：宣传物料
+
+## 自动更新通道（2026-12-31 重建）
+
+```
+最高人民法院官网「最高人民法院新闻」列表 (court.gov.cn/zixun/gengduo/24*.html)
+   └─ scripts/fetch_fada.py   发现新批次 → 抓详情 → 解析 → 校验 → 增量合并
+        ├─ data.js（window.FADA_META + window.FADA_DATA）
+        ├─ MD问答库/第N批-主题.md
+        └─ RESULT_JSON 留痕
+   └─ .github/workflows/sync-fada.yml   每天 09:30（北京时间）自动跑，有新批次才提交
+        └─ GitHub Pages / jsDelivr CDN
+             └─ APP 与网页端启动时自动拉取，条数变多即刷新
+```
+
+**手动补抓**
+```bash
+python3 scripts/fetch_fada.py                    # 干跑，输出到 /tmp/fada_staging
+python3 scripts/fetch_fada.py --write            # 合并进 data.js 与 MD 问答库
+python3 scripts/fetch_fada.py --rebuild          # 不抓取，仅按现有数据重写 data.js
+python3 scripts/fetch_fada.py --write --max-pages 12   # 全量回补历史批次
+```
+
+**分发通道实测结论（重要）**
+
+| 通道 | 结果 | 用途 |
+|---|---|---|
+| `cdn.jsdelivr.net/gh/...` | 200，约 1.4s | **内容同步首选** |
+| `pingan-sudong.github.io` | 200 | 内容同步备用 / 网页入口 |
+| `raw.githubusercontent.com` | 200（国内常被墙） | 最后兜底 |
+| `gitee.com/.../raw/master/data.js` | **HTTP 451 内容违规拦截** | 不可用于内容同步 |
+| `gitee.com/.../raw/master/version.json` | 200 | 版本清单主通道 |
+| `*.app.workbuddy.host` | 超时，域名已失效 | 已从代码中移除 |
+
+> 版本清单仍走 Gitee（国内快）；**内容数据不能走 Gitee raw**，其 `data.js` 长期返回 451。

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F4F8FC">
 <title>法答网精选答问</title>
-<!-- 数据动态加载：window.FADA_DATA 由同源 data.js 提供（最后同步时间：2026-12-24 09:14:20　共 186 条） -->
-<script src="./data.js?v=186"></script>
+<!-- 数据动态加载：window.FADA_DATA 由同源 data.js 提供（最后同步时间：2026-12-31 11:03:14　共 191 条） -->
+<script src="./data.js?v=191"></script>
 <script>
 /* 云端数据自同步 · 启动缓存恢复（独立模块，不改动原有界面与逻辑） */
 (function(){
@@ -892,6 +892,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 (function(){
 'use strict';
 var DATA=(window.FADA_DATA||[]).slice();
+// 数据快照时间取自 data.js 的 FADA_META，界面不再写死日期（旧版写死 2026-12-19，长期不刷新）
+var SYNCED=(window.FADA_META&&window.FADA_META.synced)||LS.get('fada_sync','')||'';
 DATA.sort(function(a,b){return b.batch-a.batch||String(a.id).localeCompare(String(b.id))});
 var PAGE=10;
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -921,11 +923,15 @@ var FDB={
   }
 };
 // 推送消息：按批次生成，read 状态持久化；点击一条消一条，全部读完红点消失
-var MSG_SEED=[
-  {id:'m41',batch:41,title:'依据海商法第一百零三条确定的应当适用的法律能否被当事人协议排除适用？',time:'2026-12-19 08:06'},
-  {id:'m40',batch:40,title:'专利授权确权行政案件中，如何核实不同权利要求的优先权？',time:'2026-12-18 16:32'},
-  {id:'m39',batch:39,title:'关于民事诉讼中电子数据审查认定的若干答复',time:'2026-12-17 10:15'}
-];
+// 2026-12-31 改为由实际数据生成最近 3 批，避免写死旧批次导致「新答复」提示与实际内容脱节
+var MSG_SEED=(function(){
+  var byBatch={};
+  DATA.forEach(function(d){(byBatch[d.batch]=byBatch[d.batch]||[]).push(d)});
+  return Object.keys(byBatch).map(Number).sort(function(a,b){return b-a}).slice(0,3).map(function(b){
+    var rows=byBatch[b];
+    return {id:'m'+b,batch:b,title:rows[0].question,time:rows[0].date||''};
+  });
+})();
 var S={
   tab:'all', view:'list', batch:'all', topic:'all', query:'', sort:'default', page:1,
   // 勾选仅在本次会话内有效：不恢复历史 localStorage，避免"看到4条却说选了7条"
@@ -933,9 +939,9 @@ var S={
   downloads:LS.get('fada_dl',[]), autoPush:LS.get('fada_push',true), autoVer:LS.get('fada_vercheck',true),
   fontSize:LS.get('fada_fs',16), theme:LS.get('fada_theme','light'), tipShown:false,
   exportPref:LS.get('fada_export_pref',{font:'仿宋',size:16,lh:28}),
-  msgs:LS.get('fada_msgs',null)||MSG_SEED.map(function(m){return {id:m.id,batch:m.batch,title:m.title,time:m.time,read:false}})
+  msgs:LS.get('fada_msgs_v2',null)||MSG_SEED.map(function(m){return {id:m.id,batch:m.batch,title:m.title,time:m.time,read:false}})
 };
-function saveMsgs(){LS.set('fada_msgs',S.msgs)}
+function saveMsgs(){LS.set('fada_msgs_v2',S.msgs)}
 function unreadMsgs(){return S.msgs.filter(function(m){return !m.read})}
 function unreadCount(){return unreadMsgs().length}
 var $=function(s){return document.querySelector(s)};
@@ -971,7 +977,7 @@ function topics(){var m={};DATA.forEach(function(q){m[q.topic]=(m[q.topic]||0)+1
 function hl(t,q){t=esc(t);if(!q)return t;try{return t.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')}catch(e){return t}}
 
 function renderSubTitle(){
-  var full='最高人民法院 · '+DATA.length+' 条 · '+Object.keys(batches()).length+' 批 · 已同步 '+LS.get('fada_sync','2026-12-19 08:06');
+  var full='最高人民法院 · '+DATA.length+' 条 · '+Object.keys(batches()).length+' 批 · 已同步 '+SYNCED;
   var short='最高人民法院 · '+DATA.length+' 条 · '+Object.keys(batches()).length+' 批';
   var el=$('#subTitle');
   el.textContent=(window.innerWidth<380)?short:full;
@@ -1222,7 +1228,7 @@ function closeViewer(){document.getElementById('viewer').classList.remove('show'
 function renderUpdate(){
   content.innerHTML=
   '<div class="card-sec"><div class="sec-h">内容更新 · 直连最高人民法院官网</div>'+
-    '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div><div class="up-tx"><div class="t">法答网精选答问</div><div class="d">当前 '+DATA.length+' 条 · 最近同步 '+esc(LS.get('fada_sync','2026-12-19 08:06'))+'</div></div><button class="up-btn" id="uContent">检查更新</button></div>'+
+    '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div><div class="up-tx"><div class="t">法答网精选答问</div><div class="d">当前 '+DATA.length+' 条 · 最近同步 '+esc(SYNCED)+'</div></div><button class="up-btn" id="uContent">检查更新</button></div>'+
     '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg></div><div class="up-tx"><div class="t">新答复自动推送</div><div class="d">有最新答复时弹出通知提醒</div></div><div class="toggle '+(S.autoPush?'on':'')+'" id="tPush"></div></div></div>'+
   (inNativeApp()? '<div class="card-sec"><div class="sec-h">版本更新</div>'+
     '<div class="up-row"><div class="up-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2"/></svg></div><div class="up-tx"><div class="t">当前版本 <span class="ver-badge">v'+(window.FADAVersion?FADAVersion.current:'1.4.5')+'</span></div><div class="d">检查更新弹出日志，点更新显示下载进度</div></div><button class="up-btn ghost" id="uVer">检查版本</button></div>'+
@@ -1574,13 +1580,15 @@ function pad(n){return n<10?'0'+n:''+n}
   'use strict';
 
   // 内置版本号 —— 每次重新打包 APK / 发布网页时手工递增
-  var APP_VERSION = '1.4.10';
+  var APP_VERSION = '1.4.11';
 
   // 候选线上基址（按优先级）。用户名已设为 pingan-sudong。
+  // 说明：Gitee 的 version.json 可正常访问（200），但其 data.js 被平台判为违规内容长期返回
+  // HTTP 451，故内容同步不能走 Gitee；workbuddy 兜底域名已失效（超时），换 jsDelivr。
   var CANDIDATES = [
-    'https://gitee.com/sudong22/fada-knowledge/raw/master/',                // Gitee（国内主通道）
-    'https://pingan-sudong.github.io/fada-knowledge/',                      // GitHub Pages（海外/备用）
-    'https://a2180a04e7ff343b6.app.workbuddy.host/?sharecode=DL3U4NK3IF'  // workbuddy（兜底）
+    'https://gitee.com/sudong22/fada-knowledge/raw/master/',                 // Gitee（版本清单主通道，国内快）
+    'https://cdn.jsdelivr.net/gh/pingan-sudong/fada-knowledge@main/',        // jsDelivr（GitHub CDN，国内可达）
+    'https://pingan-sudong.github.io/fada-knowledge/'                        // GitHub Pages（海外/备用）
   ];
 
   function isNative() {
@@ -1776,7 +1784,7 @@ function checkUpdate(type){
   },isC?340:180);
   function showResult(){
     if(isC){
-      showModal('<div class="m-ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><h3>已是最新版本，无需更新</h3><p class="sub">本地 '+DATA.length+' 条问答与官网保持同步</p><div class="log-box">最近同步：'+esc(LS.get('fada_sync','2026-12-19 08:06'))+'<br>数据来源：最高人民法院官网 court.gov.cn</div><div class="m-actions"><button class="go" id="uOk">知道了</button></div>');
+      showModal('<div class="m-ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><h3>已是最新版本，无需更新</h3><p class="sub">本地 '+DATA.length+' 条问答与官网保持同步</p><div class="log-box">最近同步：'+esc(SYNCED)+'<br>数据来源：最高人民法院官网 court.gov.cn</div><div class="m-actions"><button class="go" id="uOk">知道了</button></div>');
       $('#uOk').onclick=closeModal;return;
     }
     // 版本检查：真实联网读取 version.json 比对，不再写死"已是最新"
@@ -2015,7 +2023,7 @@ $('#tipGo').onclick=function(){openMessagePage()};
   },{passive:false});
 })();
 
-if(!LS.get('fada_sync',null))LS.set('fada_sync','2026-12-19 08:06');
+if(SYNCED)LS.set('fada_sync',SYNCED);
 try{localStorage.removeItem('fada_sel')}catch(e){} // 一次性清理历史勾选残留
 updateBadge();renderAll();
 /* 动态视口：地址栏/工具栏/软键盘变化时更新 --app-height */
@@ -2046,12 +2054,17 @@ if(S.autoVer && inNativeApp()){
 </script>
 
 <script>
-/* 云端数据自同步 · 拉取线上最新 data.js（APK 原生环境优先，网页同源兜底） */
+/* 云端数据自同步 · 拉取线上最新 data.js（APK 原生环境优先，网页同源兜底）
+ * 2026-12-31 修复：原 URLS 只有 GitHub Pages + 已失效的 workbuddy，国内手机一个都取不到，
+ * 导致官网新增批次后 APP 永远停在旧缓存。现改为 jsDelivr(GitHub CDN) 优先，并加失败重试。
+ * 注意：Gitee 的 data.js 被平台判违规返回 HTTP 451，不能作为内容源，仅用于版本清单。 */
 (function(){
   var LS='fada_cloud_data_v1';
+  var GUARD='fada_cloud_reload_v1';
   var URLS=[
-    'https://pingan-sudong.github.io/fada-knowledge/data.js',
-    'https://a2180a04e7ff343b6.app.workbuddy.host/data.js?sharecode=DL3U4NK3IF'
+    'https://cdn.jsdelivr.net/gh/pingan-sudong/fada-knowledge@main/data.js', // jsDelivr：国内可达
+    'https://pingan-sudong.github.io/fada-knowledge/data.js',                // GitHub Pages：海外/备用
+    'https://raw.githubusercontent.com/pingan-sudong/fada-knowledge/main/data.js' // raw：最后兜底
   ];
   function nativeHttp(){
     var C=window.Capacitor;
@@ -2072,22 +2085,35 @@ if(S.autoVer && inNativeApp()){
     if(!Array.isArray(arr)||!arr.length)throw new Error('empty');
     return arr;
   }
+  function cachedLen(){
+    try{var c=JSON.parse(localStorage.getItem(LS)||'[]');return Array.isArray(c)?c.length:0;}catch(e){return 0;}
+  }
   function run(){
     var i=0;
     function next(){
       if(i>=URLS.length)return;
-      var u=URLS[i++]+(URLS[i-1].indexOf('?')>=0?'&':'?')+'_t='+Date.now();
+      var base=URLS[i++];
+      var u=base+(base.indexOf('?')>=0?'&':'?')+'_t='+Date.now();
       get(u).then(function(t){
         var arr=parse(t);
-        if(arr.length>(window.FADA_DATA||[]).length){
-          try{localStorage.setItem(LS,JSON.stringify(arr));}catch(e){}
-          location.reload();
-        }
+        var cur=(window.FADA_DATA||[]).length;
+        if(arr.length<=cur)return;                 // 线上不比本地新，无需处理
+        try{localStorage.setItem(LS,JSON.stringify(arr));}catch(e){}
+        // 同一目标条数只刷新一次，避免缓存写入失败时无限 reload
+        try{
+          if(sessionStorage.getItem(GUARD)===String(arr.length))return;
+          sessionStorage.setItem(GUARD,String(arr.length));
+        }catch(e){}
+        setTimeout(function(){location.reload();},200);
       }).catch(next);
     }
     next();
   }
-  setTimeout(run,1500);
+  setTimeout(run,800);
+  // 首轮全部失败时，10 秒后再试一次（弱网/冷启动常见）
+  setTimeout(function(){
+    if(cachedLen()<=(window.FADA_DATA||[]).length)run();
+  },10000);
 })();
 </script>
 </body>

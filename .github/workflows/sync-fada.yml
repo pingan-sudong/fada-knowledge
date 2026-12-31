@@ -1,0 +1,89 @@
+name: 法答网自动同步
+
+# 每天定时抓取最高人民法院官网「法答网精选答问」，发现新批次自动合并并发布。
+# 也可在 Actions 页面点 Run workflow 手动触发。
+
+on:
+  schedule:
+    - cron: '30 1 * * *'   # 每天 01:30 UTC = 北京时间 09:30
+  workflow_dispatch:
+    inputs:
+      max_pages:
+        description: '列表扫描页数（默认 3 页够用，全量回补可填 12）'
+        required: false
+        default: '3'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fada-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 增量抓取并合并
+        id: fetch
+        env:
+          MAX_PAGES: ${{ github.event.inputs.max_pages || '3' }}
+        run: |
+          set -o pipefail
+          python3 scripts/fetch_fada.py --write --max-pages "$MAX_PAGES" | tee /tmp/fada.log
+          # 取出 RESULT_JSON 作为后续判断依据
+          grep -o 'RESULT_JSON={.*}' /tmp/fada.log | sed 's/^RESULT_JSON=//' > /tmp/result.json || echo '{}' > /tmp/result.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          r = json.load(open('/tmp/result.json'))
+          print('added=%d' % int(r.get('added') or 0))
+          print('total=%d' % int(r.get('total') or 0))
+          print('batches=%s' % ','.join(str(b['batch']) for b in r.get('newBatches') or []))
+          PY
+
+      - name: 提交并推送到 GitHub
+        if: steps.fetch.outputs.added != '0'
+        run: |
+          git config user.name  "fada-sync-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data.js "MD问答库" scripts
+          if git diff --cached --quiet; then
+            echo "无实际改动，跳过提交"
+            exit 0
+          fi
+          git commit -m "data: 同步法答网第 ${{ steps.fetch.outputs.batches }} 批（新增 ${{ steps.fetch.outputs.added }} 条，共 ${{ steps.fetch.outputs.total }} 条）"
+          git push origin HEAD:${{ github.ref_name }}
+
+      - name: 同步到 Gitee（可选，需配置 GITEE_TOKEN）
+        if: steps.fetch.outputs.added != '0'
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          if [ -z "$GITEE_TOKEN" ]; then
+            echo "未配置 GITEE_TOKEN，跳过 Gitee 镜像同步"
+            exit 0
+          fi
+          git remote add gitee "https://oauth2:${GITEE_TOKEN}@gitee.com/sudong22/fada-knowledge.git" || true
+          git push gitee HEAD:master || echo "Gitee 推送失败（不影响 GitHub 主链路）"
+
+      - name: 汇总
+        if: always()
+        run: |
+          {
+            echo "### 法答网自动同步结果"
+            echo ""
+            echo "- 新增：${{ steps.fetch.outputs.added }} 条"
+            echo "- 累计：${{ steps.fetch.outputs.total }} 条"
+            echo "- 批次：${{ steps.fetch.outputs.batches }}"
+          } >> "$GITHUB_STEP_SUMMARY"
