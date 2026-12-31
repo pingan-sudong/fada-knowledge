@@ -1,6 +1,6 @@
 {
-  "version": "1.4.10",
-  "versionCode": 29,
-  "notes": "修复版本号显示、检查更新进度条、离线数据内联",
-  "apkUrl": "https://gitee.com/sudong22/fada-knowledge/releases/download/v1.4.10-code29/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE-v1.4.10.apk"
+  "version": "1.4.12",
+  "versionCode": 31,
+  "notes": "修复夜间模式正文对比度过低、通知重复播报旧答复；内容同步改为 jsDelivr 优先，内置官网第43批，累计 191 篇",
+  "apkUrl": "https://gitee.com/sudong22/fada-knowledge/releases/download/v1.4.12-code31/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE-v1.4.12-%E5%86%85%E9%83%A8%E6%B5%8B%E8%AF%95%E7%89%88.apk"
 }
