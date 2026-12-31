@@ -1,0 +1,6 @@
+{
+  "version": "1.4.14",
+  "versionCode": 33,
+  "notes": "数据修订：清理第18、27批标题内的网页残留（发布时间/作者/打印字号）；内容同步改为 GitHub Pages 优先、jsDelivr 兜底；条数不变但内容修订也会自动刷新。内置 191 篇 / 43 批。",
+  "apkUrl": "https://gitee.com/sudong22/fada-knowledge/releases/download/v1.4.14-code33/%E6%B3%95%E7%AD%94%E7%BD%91%E7%B2%BE%E9%80%89%E7%AD%94%E9%97%AE-v1.4.14.apk"
+}

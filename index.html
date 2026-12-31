@@ -2103,8 +2103,8 @@ if(S.autoVer && inNativeApp()){
   var LS='fada_cloud_data_v1';
   var GUARD='fada_cloud_reload_v1';
   var URLS=[
-    'https://cdn.jsdelivr.net/gh/pingan-sudong/fada-knowledge@main/data.js', // jsDelivr：国内可达
-    'https://pingan-sudong.github.io/fada-knowledge/data.js',                // GitHub Pages：海外/备用
+    'https://pingan-sudong.github.io/fada-knowledge/data.js',                // GitHub Pages：主通道（内容推送即生效）
+    'https://cdn.jsdelivr.net/gh/pingan-sudong/fada-knowledge@main/data.js', // jsDelivr：备用（分支解析缓存数小时）
     'https://raw.githubusercontent.com/pingan-sudong/fada-knowledge/main/data.js' // raw：最后兜底
   ];
   function nativeHttp(){
@@ -2126,6 +2126,10 @@ if(S.autoVer && inNativeApp()){
     if(!Array.isArray(arr)||!arr.length)throw new Error('empty');
     return arr;
   }
+  function metaOf(t){
+    var m=t.match(/window\.FADA_META\s*=\s*(\{[\s\S]*?\})\s*;/);
+    try{return m?JSON.parse(m[1]):null;}catch(e){return null;}
+  }
   function cachedLen(){
     try{var c=JSON.parse(localStorage.getItem(LS)||'[]');return Array.isArray(c)?c.length:0;}catch(e){return 0;}
   }
@@ -2138,7 +2142,9 @@ if(S.autoVer && inNativeApp()){
       get(u).then(function(t){
         var arr=parse(t);
         var cur=(window.FADA_DATA||[]).length;
-        if(arr.length<=cur)return;                 // 线上不比本地新，无需处理
+        var _rm=metaOf(t),_lm=window.FADA_META||null;
+        var _rs=_rm&&_rm.synced?String(_rm.synced):'',_ls=_lm&&_lm.synced?String(_lm.synced):'';
+        if(!(arr.length>cur || (arr.length>=cur && _rs && (!_ls || _rs>_ls))))return;                 // 线上不比本地新，无需处理
         try{localStorage.setItem(LS,JSON.stringify(arr));}catch(e){}
         // 同一目标条数只刷新一次，避免缓存写入失败时无限 reload
         try{
